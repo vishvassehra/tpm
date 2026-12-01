@@ -47,6 +47,8 @@ h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--or) 60%,transparent);outline-offset:2px}
 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--soft);color:var(--mut);white-space:nowrap;margin:1px 2px 1px 0}
 .chip.g{background:var(--gS);color:var(--g)}.chip.a{background:var(--aS);color:var(--a)}.chip.r{background:var(--rS);color:var(--r)}.chip.o{background:var(--orS);color:var(--orT)}
+.rpl{display:block;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}.rpl:hover{background:var(--soft)}.rpl.on{background:var(--orS);color:var(--orT);font-weight:700}
+@media(max-width:1000px){#rgrid{grid-template-columns:minmax(0,1fr)!important}}
 .src{font-size:11px;color:var(--mut);border:1px dashed var(--line);border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
 table.t{width:100%;border-collapse:collapse;font-size:14px}
 .t th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -124,7 +126,7 @@ const TECH=['Java','Python','SQL','React','Data Structures','Communication','Apt
 const COURSES={'B.Tech CSE':['CSE',TECH,24,6,'2023–27'],'B.Tech IT':['IT',TECH,12,6,'2023–27'],'B.Tech ECE':['ECE',['Embedded C','VLSI Basics','Python','Java','Communication','Aptitude'],12,6,'2023–27'],'MCA':['MCA',['Java','Python','SQL','React','Communication','Aptitude'],12,2,'2025–27'],'BCA':['BCA',['Java','SQL','Web Design','Python','React','Communication'],12,4,'2024–27'],'MBA':['MBA',['Excel','Sales','Financial Analysis','Communication','Aptitude'],14,2,'2025–27'],'B.Pharm':['B.Pharm',['GMP','Quality Control','Regulatory Affairs','Communication','Aptitude'],14,6,'2023–27']};
 const DEPTS=Object.values(COURSES).map(c=>c[0]);
 const PFX={CSE:'CSE',IT:'IT',ECE:'ECE',MCA:'MCA',BCA:'BCA',MBA:'MBA','B.Pharm':'BPH'};
-const SRC=['Internal Faculty','Internal Faculty','IBM','SkillBridge (Training Partner)','NPTEL'];
+const SRC=['Internal Faculty','Internal Faculty','IBM','SkillBridge','NPTEL'];
 const TRAIN={CSE:'Full-Stack Java Bootcamp',IT:'Full-Stack Java Bootcamp',ECE:'Embedded Systems Lab',MCA:'Cloud Foundations (IBM)',BCA:'Web Development Sprint',MBA:'Business Analytics with Excel','B.Pharm':'GMP & Documentation Workshop'};
 const ACH=['Smart India Hackathon finalist','University merit list','Inter-college coding contest winner','Best paper, national seminar','NSS volunteer of the year'];
 const GL=['Guest lecture: Careers in AI','Workshop: Resume & LinkedIn','Guest lecture: Industry 4.0','Workshop: Mock interviews','Seminar: Startup ecosystem'];
@@ -186,7 +188,7 @@ function genCRM(){const names=[...COMPANIES,'Vertex Motors','Cloudnine Hospitals
     if(REQ[n])reqs.push({id:id+'R9',...REQ[n],status:'Open'});
     return{id,name:n,sector:SECT[n],city:CITY[i%CITY.length],type:i<9?'Associated':'Prospective',own,cts,mou:{st:m[0],start:m[1],end:m[2]},reqs,acts,fus}})}
 const who=()=>STAFF.find(x=>x.id===UI.uid),isHead=()=>!!who().head,isPartner=()=>!!who().partner,canVerify=()=>!!(who().head||who().verifier),sn=id=>(STAFF.find(x=>x.id===id)||{n:'—'}).n;
-let S,D,P,CO,TR;
+let S,D,P,CO,TR,CM;
 const newApp=d=>({att:null,r:d.rounds.map(()=>'P'),ol:'',noc:false,join:'Pending'});
 function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
   for(const s of S.filter(s=>elig(s,d,i).ok)){
@@ -202,8 +204,8 @@ function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
       if(t==='closed'){ap.noc=!!ap.ol&&rnd()<.95;ap.join=!ap.ol?'Pending':(rnd()<.86?'Joined':'Not joined')}
       else{ap.noc=rnd()<.4;ap.join=rnd()<.3&&ap.ol?'Joined':'Pending'}}
   }})}
-function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate();CO=genCRM();genTraining()}
-const save=()=>{try{localStorage.setItem('tp-proto-v6',JSON.stringify({S,D,P,CO,TR}))}catch(e){}};
+function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate();CO=genCRM();genTraining();CM=genComms()}
+const save=()=>{try{localStorage.setItem('tp-proto-v7',JSON.stringify({S,D,P,CO,TR,CM}))}catch(e){}};
 
 /* ---------- rules ---------- */
 const cgpa=s=>s.sg.reduce((a,b)=>a+b,0)/s.sg.length;
@@ -245,14 +247,14 @@ const STAGES=['open','attendance','rounds','offers','closed'],STL={open:'Applica
 const stTone={open:'o',attendance:'a',rounds:'a',offers:'g',closed:''};
 
 /* ---------- nav & routing ---------- */
-const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['crm','Corporate CRM'],['training','Training'],['compliance','Compliance'],['policies','Policies'],['h','Later phases'],['reports','Reports & roles','Phase 3']];
-let UI={uid:'U1',trTab:'progs',ptab:{},qsk:'All',crmTab:'companies',cq:'',cown:'All',ctype:'All',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
+const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['crm','Corporate CRM'],['training','Training'],['reports','Reports'],['comms','Communication'],['compliance','Compliance'],['policies','Policies'],['h','Next in Phase 3'],['roles','Roles & permissions','Next'],['app','Student App','Next']];
+let UI={uid:'U1',rep:'r1',rdept:'All',rskill:'All',evOpen:null,trTab:'progs',ptab:{},qsk:'All',crmTab:'companies',cq:'',cown:'All',ctype:'All',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
 function route(){let h=location.hash.slice(1)||'dashboard';if(isPartner()&&h!=='training'&&!h.startsWith('prog-'))h='training';
   $('#nav').innerHTML=NAV.filter(n=>!isPartner()||n[0]==='training').map(n=>n[0]==='h'?`<div class="navh">${n[1]}</div>`:`<a href="#${n[0]}" class="${h===n[0]||(n[0]==='drives'&&h.startsWith('drive'))||(n[0]==='crm'&&h.startsWith('company-'))||(n[0]==='training'&&h.startsWith('prog-'))?'on':''}">${n[1]}${n[2]?`<em>${n[2]}</em>`:''}</a>`).join('');
   if(h.startsWith('prog-')){const pg=TR.progs.find(x=>x.id===h.slice(5));if(pg)return progPage(pg)}
   if(h.startsWith('company-')){const c=CO.find(x=>x.id===h.slice(8));if(c)return companyPage(c)}
   if(h.startsWith('drive-')){const d=D.find(x=>x.id===h.slice(6));if(d)return drivePage(d)}
-  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm,training,reports:()=>phase('reports')}[h]||dashboard)();
+  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm,training,reports,comms,roles:()=>phase('roles'),app:()=>phase('app')}[h]||dashboard)();
   window.scrollTo(0,0)}
 function rerender(){save();const y=scrollY;route();scrollTo(0,y);if(UI.sid)drawer()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
@@ -358,7 +360,7 @@ function drawer(){const s=S.find(x=>x.id===UI.sid);if(!s)return;const st=statusA
   const cvc=$('#cvc');if(cvc)cvc.onclick=async()=>{try{await navigator.clipboard.writeText($('#cvp').innerText);toast('CV text copied.')}catch(e){toast('Copy blocked here — select the text and copy manually.')}};
   const cve=$('#cve');if(cve)cve.onclick=()=>{UI.edit=!UI.edit;drawer()};
   const cvs=$('#cvs');if(cvs)cvs.onclick=()=>{const d=D.find(x=>x.id===UI.cvd);s.cv[UI.cvd||'base']=$('#cvp').innerText;const v=s.cvlog.length+2;
-    s.cvlog.unshift(`v${v} · ${new Date().toLocaleDateString('en-IN')} · edited by TPO${d?' for '+d.co:''} · student notified`);UI.edit=false;toast(`CV v${v} saved. ${s.name} notified by app and email.`);rerender()}}
+    s.cvlog.unshift(`v${v} · ${new Date().toLocaleDateString('en-IN')} · edited by TPO${d?' for '+d.co:''} · student notified`);UI.edit=false;notify('CV updated',1,`${s.name}${d?' — tailored for '+d.co:''}`);toast(`CV v${v} saved. ${s.name} notified by app and email.`);rerender()}}
 
 /* ---------- drives ---------- */
 function drives(){V.innerHTML=`<div class="top"><div><h1>Placement drives</h1><p class="sub">Each drive screens students automatically from verified data, then tracks them round by round.</p></div><a class="btn p" href="#new-drive" style="text-decoration:none;display:inline-flex;align-items:center">+ New drive</a></div>
@@ -417,8 +419,8 @@ function drivePage(d){const i=IDX(d),si=STAGES.indexOf(d.stage),maxTab=Math.min(
     if(d.stage==='rounds'&&appeared.some(x=>x.ap.r.some((v,k)=>v==='P'&&(k===0||x.ap.r[k-1]==='S'))))return toast('Some students still have a pending result in an open round.');
     d.stage=NEXT[1];delete UI.tab[d.id];toast(`${d.co}: ${STL[d.stage]}.`);rerender()};
   const g=id=>$(id);
-  if(g('#share'))g('#share').onclick=()=>toast(`CV pack of ${ok.length} verified profiles prepared for ${d.co}.`);
-  if(g('#notE'))g('#notE').onclick=()=>toast(`Drive announcement sent to ${ok.length} eligible students (app, email, SMS). ${no.length} not-eligible students were not notified.`);
+  if(g('#share'))g('#share').onclick=()=>(notify('Profiles shared with company',ok.length,`${d.co} — ${d.role}`),toast(`CV pack of ${ok.length} verified profiles prepared for ${d.co}.`));
+  if(g('#notE'))g('#notE').onclick=()=>(notify('Drive announcement',ok.length,`${d.co} — ${d.role}, ${fmtD(d.date)}`),toast(`Drive announcement sent to ${ok.length} eligible students (app, email, SMS). ${no.length} not-eligible students were not notified.`));
   on('[data-ap]',b=>b.onclick=()=>{const id=b.dataset.ap;if(d.apps[id])delete d.apps[id];else d.apps[id]=newApp(d);rerender()});
   if(g('#simA'))g('#simA').onclick=()=>{ok.forEach(x=>{if(!d.apps[x.s.id]&&(x.s.flaky||Math.random()<.8))d.apps[x.s.id]=newApp(d)});rerender()};
   on('[data-at]',b=>b.onclick=()=>{const [id,v]=b.dataset.at.split('|');d.apps[id].att=v==='1';rerender()});
@@ -426,8 +428,8 @@ function drivePage(d){const i=IDX(d),si=STAGES.indexOf(d.stage),maxTab=Math.min(
   on('[data-rc]',b=>b.onclick=()=>{const [id,k]=b.dataset.rc.split('|'),ap=d.apps[id],n={P:'S',S:'R',R:'P'}[ap.r[k]];ap.r[k]=n;if(n!=='S')for(let j=+k+1;j<ap.r.length;j++)ap.r[j]='P';rerender()});
   if(g('#simR'))g('#simR').onclick=()=>{let done=false;for(let k=0;k<d.rounds.length&&!done;k++){const due=appeared.filter(x=>x.ap.r[k]==='P'&&(k===0||x.ap.r[k-1]==='S'));if(due.length){due.forEach(x=>x.ap.r[k]=Math.random()<(k===d.rounds.length-1?.88:.34+x.s.a*.55)?'S':'R');done=true;toast(`${d.rounds[k]} results recorded for ${due.length} students.`)}}if(!done)toast('All rounds decided.');rerender()};
   if(g('#meet'))g('#meet').onchange=e=>{d.meet=e.target.value;save()};
-  on('[data-nt]',b=>b.onclick=()=>{const k=+b.dataset.nt,n=appeared.filter(x=>x.ap.r[k]==='S').length,rest=appeared.length-n;toast(`${d.rounds[k+1]} schedule sent to ${n} students selected in ${d.rounds[k]}${d.mode==='Online'&&d.meet?' with the interview link':''}. ${rest} others were not notified.`)});
-  on('[data-ol]',inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;d.apps[inp.dataset.ol].ol=f.name;toast(`Offer letter "${f.name}" attached. Student can now view it in the app.`);rerender()});
+  on('[data-nt]',b=>b.onclick=()=>{const k=+b.dataset.nt,n=appeared.filter(x=>x.ap.r[k]==='S').length,rest=appeared.length-n;notify('Round schedule',n,`${d.co}: ${d.rounds[k+1]}${d.mode==='Online'&&d.meet?' · '+CM.meet+' link':''}`);toast(`${d.rounds[k+1]} schedule sent to ${n} students selected in ${d.rounds[k]}${d.mode==='Online'&&d.meet?' with the interview link':''}. ${rest} others were not notified.`)});
+  on('[data-ol]',inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;d.apps[inp.dataset.ol].ol=f.name;notify('Offer letter available',1,`${d.co} → ${(S.find(x=>x.id===inp.dataset.ol)||{}).name}`);toast(`Offer letter "${f.name}" attached. Student can now view it in the app.`);rerender()});
   on('[data-noc]',b=>b.onclick=()=>{const ap=d.apps[b.dataset.noc];ap.noc=!ap.noc;rerender()});
   on('[data-jn]',sl=>sl.onchange=()=>{d.apps[sl.dataset.jn].join=sl.value;if(sl.value==='Not joined')toast(`Policy v${polV(i).v} applied: ${pol(i).blackNJ?'student blacklisted from future drives':`restricted for ${pol(i).restrictFor} drives`}. Admin can lift it under Compliance.`);rerender()})}
 
@@ -623,10 +625,12 @@ function genTraining(){
   TR.progs=[p1,mk('PG2','Python for Data Analysis','TP3',['Python','SQL'],['B.Tech CSE','B.Tech IT','MCA'],6,3,'2026-11-17','2026-12-22',65,14,false,false,false),
     mk('PG3','Communication & Interview Readiness','TP0',['Communication','Aptitude'],Object.keys(COURSES),4,4,'2026-11-03','2026-11-24',60,20,false,false,false),
     mk('PG4','Embedded C Crash Course','TP2',['Embedded C'],['B.Tech ECE'],5,0,'2026-12-15','2027-01-12',60,0,false,false,false)];
-  for(const [id,b] of Object.entries(p1.batch))if(attPct(p1,b)>=p1.minAtt)applyResult(p1,S.find(x=>x.id===id),b)}
+  for(const [id,b] of Object.entries(p1.batch))if(attPct(p1,b)>=p1.minAtt)applyResult(p1,S.find(x=>x.id===id),b);
+  TR.events=GL.map((full,i)=>{const att=S.filter(x=>x.ev.includes(full)).map(x=>x.id),reg=[...new Set([...att,...S.filter(x=>!att.includes(x.id)&&rnd()<.18).map(x=>x.id)])];
+    return{id:'E'+(i+1),t:full.split(':')[0],name:full.split(': ')[1],full,date:addD(-ri(10,120)),by:pick(['Industry expert','Alumni speaker','T&P Office']),reg,att}}).sort((a,b)=>b.date.localeCompare(a.date))}
 
 function training(){const PT=isPartner(),pid=who().partner,tp=!PT,tab=PT?'progs':UI.trTab;
-  const T=PT?[['progs','My programmes']]:[['progs','Programmes'],['queue','Verification queue'],['demand','Skill demand'],['partners','Partners']];
+  const T=PT?[['progs','My programmes']]:[['progs','Programmes'],['events','Workshops & lectures'],['queue','Verification queue'],['demand','Skill demand'],['partners','Partners']];
   const progs=TR.progs.filter(p=>!PT||p.pid===pid),Q=[];S.forEach(x=>x.sk.forEach((k,i)=>{if(needsV(k)||k.pend)Q.push({s:x,k,i})}));let body='';
   if(tab==='progs')body=`<div class="scroll"><table class="t stack"><thead><tr><th>Programme</th><th>Partner</th><th>Skills</th><th>Dates</th><th class="num">Batch</th><th>Sessions</th><th>Status</th></tr></thead><tbody>${progs.map(p=>{const st=PSTAT(p);return`<tr class="click" data-go="#prog-${p.id}"><td class="nm"><b>${esc(p.name)}</b><small>${p.courses.length>4?'All courses':p.courses.map(esc).join(' / ')}</small></td><td>${esc(pname(p.pid))}</td><td>${p.skills.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}</td><td class="note" style="white-space:nowrap">${fmtD(p.start)} – ${fmtD(p.end)}</td><td class="num">${Object.keys(p.batch).length}</td><td class="note">${p.held} of ${p.sessions} held</td><td>${chip(st,pTone[st])}</td></tr>`}).join('')||'<tr><td>No programmes assigned.</td></tr>'}</tbody></table></div>
    ${PT?'<p class="note">You see only your own programmes, and only each student\'s name, roll number and course.</p>':`<details style="margin-top:14px"><summary>+ New programme</summary><form id="npf" class="fg" style="margin-top:10px">
@@ -648,6 +652,12 @@ function training(){const PT=isPartner(),pid=who().partner,tp=!PT,tab=PT?'progs'
       return{n,src,short,miss:short.filter(x=>g(x)==='missing').length,unv:short.filter(x=>g(x)==='unverified').length,run:TR.progs.filter(p=>!p.published&&p.skills.includes(n))}}).sort((a,b)=>b.short.length-a.short.length);
     body=`<p class="note" style="margin-top:0">Skills asked for by open drives and open company requirements, and how many in-scope students fall short. Unverified students need the verification queue, not more training.</p>
     <div class="scroll"><table class="t stack"><thead><tr><th>Skill</th><th>Needed by</th><th class="num">Students short</th><th>Why</th><th>Programmes running</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="note">${r.src.map(x=>esc(x.label)).join(', ')}</td><td class="num">${r.short.length}</td><td>${r.miss?chip(r.miss+' no skill',''):''}${r.unv?chip(r.unv+' unverified','a'):''}${r.short.length-r.miss-r.unv?chip(r.short.length-r.miss-r.unv+' below cut-off','r'):''}</td><td>${r.run.map(p=>`<a href="#prog-${p.id}">${esc(p.name)}</a>`).join(', ')||'<span class="note">None</span>'}</td><td>${r.short.length-r.unv>0?`<button class="btn s" data-plan="${esc(r.n)}">Plan programme</button>`:''}</td></tr>`).join('')||'<tr><td>No open demand.</td></tr>'}</tbody></table></div>`}
+  if(tab==='events'){const ev=TR.events,tp_=isHead()||!who().verifier;
+    body=`<div class="scroll"><table class="t stack"><thead><tr><th>Date</th><th>Type</th><th>Title</th><th>Speaker</th><th class="num">Registered</th><th class="num">Attended</th><th class="num">Attendance</th></tr></thead><tbody>${ev.map(e=>`<tr class="click" data-ev="${e.id}"><td style="white-space:nowrap">${fmtD(e.date)}</td><td>${chip(e.t,'')}</td><td><b>${esc(e.name)}</b></td><td class="note">${esc(e.by)}</td><td class="num">${e.reg.length}</td><td class="num">${e.att.length}</td><td class="num">${e.reg.length?Math.round(e.att.length/e.reg.length*100)+'%':'—'}</td></tr>
+     ${UI.evOpen===e.id?`<tr><td colspan="7" style="background:var(--soft)"><div class="row sp" style="margin:4px 0 10px"><b>Roster · ${e.reg.length} registered</b>${tp_?`<div class="row"><select class="inp" id="evc" style="width:auto;min-height:34px;padding:4px 8px">${Object.keys(COURSES).map(c=>`<option>${c}</option>`).join('')}</select><button class="btn s" data-evreg="${e.id}">Register whole course</button></div>`:''}</div>
+      ${e.reg.length?`<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px">${e.reg.map(id=>{const x=S.find(y=>y.id===id);if(!x)return'';const on=e.att.includes(id);return`<div class="row sp" style="background:var(--card);border-radius:10px;padding:6px 10px;flex-wrap:nowrap"><span class="nm"><b>${esc(x.name)}</b><small>${x.roll}</small></span><div class="seg"><button class="${on?'on g':''}" data-ea="${e.id}|${id}|1" ${tp_?'':'disabled'}>Present</button><button class="${on?'':'on r'}" data-ea="${e.id}|${id}|0" ${tp_?'':'disabled'}>Absent</button></div></div>`}).join('')}</div>`:'<p class="note">Nobody registered yet.</p>'}</td></tr>`:''}`).join('')}</tbody></table></div>
+    ${tp_?`<details style="margin-top:14px"><summary>+ New workshop or lecture</summary><form id="evf" class="fg" style="margin-top:10px"><label class="f">Type<select class="inp" name="t"><option>Workshop</option><option>Guest lecture</option><option>Seminar</option></select></label><label class="f">Title<input class="inp" name="name" required></label><label class="f">Date<input class="inp" type="date" name="date" value="${addD(7)}"></label><label class="f">Speaker<input class="inp" name="by" value="Industry expert"></label><div style="align-self:end"><button class="btn p" type="submit">Create</button></div></form></details>`:''}
+    <p class="note">Attendance here feeds the student's profile, CV and the event attendance report.</p>`}
   if(tab==='partners')body=`<div class="scroll"><table class="t stack"><thead><tr><th>Partner</th><th>Type</th><th>Contact</th><th class="num">Programmes</th><th class="num">Students trained</th><th class="num">Avg. attendance</th></tr></thead><tbody>${TR.partners.map(x=>{const ps=TR.progs.filter(p=>p.pid===x.id),bs=ps.flatMap(p=>Object.values(p.batch).map(b=>attPct(p,b)).filter(v=>v!=null));return`<tr><td><b>${esc(x.n)}</b></td><td>${chip(x.type,x.type==='Internal'?'':'o')}</td><td class="note">${esc(x.ct)}${x.ph?' · +91 '+esc(x.ph):''}</td><td class="num">${ps.length}</td><td class="num">${ps.filter(p=>p.published).reduce((n,p)=>n+Object.values(p.batch).filter(b=>attPct(p,b)>=p.minAtt).length,0)}</td><td class="num">${bs.length?Math.round(bs.reduce((a,b)=>a+b,0)/bs.length)+'%':'—'}</td></tr>`}).join('')}</tbody></table></div>
    ${isHead()?`<details style="margin-top:14px"><summary>+ Register partner</summary><form id="tpf" class="fg" style="margin-top:10px"><label class="f">Partner name<input class="inp" name="n" required></label><label class="f">Type<select class="inp" name="type"><option>External</option><option>Internal</option></select></label><label class="f">Contact person<input class="inp" name="ct"></label><label class="f">Mobile<input class="inp" name="ph" inputmode="tel"></label><div style="align-self:end"><button class="btn p" type="submit">Register</button></div></form></details>`:''}
    <p class="note">Partner logins see only their own programmes, and only each student's name, roll number and course. Marks, contact details and conduct stay hidden.</p>`;
@@ -657,6 +667,11 @@ function training(){const PT=isPartner(),pid=who().partner,tp=!PT,tab=PT?'progs'
   const on=(sel,fn)=>V.querySelectorAll(sel).forEach(fn);
   on('[data-tt]',b=>b.onclick=()=>{UI.trTab=b.dataset.tt;training()});
   on('[data-go]',el=>el.onclick=()=>location.hash=el.dataset.go);
+  const syncEv=x=>{x.ev=TR.events.filter(e=>e.att.includes(x.id)).map(e=>e.full)};
+  on('[data-ev]',el=>el.onclick=()=>{UI.evOpen=UI.evOpen===el.dataset.ev?null:el.dataset.ev;training()});
+  on('[data-ea]',b=>b.onclick=e=>{e.stopPropagation();const[eid,sid,v]=b.dataset.ea.split('|'),ev=TR.events.find(x=>x.id===eid);ev.att=ev.att.filter(x=>x!==sid);if(v==='1')ev.att.push(sid);syncEv(S.find(x=>x.id===sid));rerender()});
+  on('[data-evreg]',b=>b.onclick=()=>{const ev=TR.events.find(x=>x.id===b.dataset.evreg),c=$('#evc').value,add=S.filter(x=>x.course===c&&!ev.reg.includes(x.id));ev.reg.push(...add.map(x=>x.id));notify('Event invitation',add.length,`${ev.t}: ${ev.name} — ${c}`);toast(`${add.length} ${c} students registered and invited.`);rerender()});
+  const evf=$('#evf');if(evf)evf.onsubmit=e=>{e.preventDefault();const F=new FormData(evf),t=F.get('t'),nm=F.get('name').trim();TR.events.unshift({id:nid('E'),t,name:nm,full:`${t}: ${nm}`,date:F.get('date')||addD(7),by:F.get('by').trim()||'—',reg:[],att:[]});TR.events.sort((a,b)=>b.date.localeCompare(a.date));toast('Event created. Register students from its roster.');rerender()};
   const qs=$('#qsk');if(qs)qs.onchange=e=>{UI.qsk=e.target.value;training()};
   on('[data-qa]',b=>b.onclick=()=>{const[sid,i]=b.dataset.qa.split('|'),x=S.find(y=>y.id===sid),k=x.sk[+i],v=cl(+V.querySelector(`[data-qv="${sid}|${i}"]`).value||0,0,100);
     k.ver=v;if(k.pend){k.init=k.pend.score;k.src=k.pend.src;delete k.pend}toast(`${k.n} verified at ${v}% for ${x.name}. Eligibility updated.`);rerender()});
@@ -709,18 +724,93 @@ function progPage(p){const PT=isPartner(),tp=!PT,st=PSTAT(p),B=Object.keys(p.bat
   if(g('#simsc'))g('#simsc').onclick=()=>{B.forEach(({s,b})=>{if(!ok(b))return;p.skills.forEach(n=>{if(b.score[n]==null)b.score[n]=50+Math.floor(Math.random()*43)});if(!b.cert)b.cert=`${p.id}_${s.roll}.pdf`});rerender()};
   if(g('#submit'))g('#submit').onclick=()=>{const miss=B.filter(({b})=>ok(b)&&p.skills.some(n=>b.score[n]==null)).length;if(miss)return toast(`${miss} completing student${miss>1?'s are':' is'} missing a score.`);
     p.submitted=true;p.subBy=who().n;UI.ptab[p.id]=3;toast('Results submitted to T&P for publishing.');rerender()};
-  if(g('#publish'))g('#publish').onclick=()=>{B.forEach(({s,b})=>{if(ok(b))applyResult(p,s,b)});p.published=true;p.pubDate=TODAY;toast(`Published. ${B.filter(x=>ok(x.b)).length} student profiles updated.`);rerender()};
+  if(g('#publish'))g('#publish').onclick=()=>{B.forEach(({s,b})=>{if(ok(b))applyResult(p,s,b)});p.published=true;p.pubDate=TODAY;notify('Training results published',B.filter(x=>ok(x.b)).length,p.name);toast(`Published. ${B.filter(x=>ok(x.b)).length} student profiles updated.`);rerender()};
   if(g('#toq'))g('#toq').onclick=()=>{UI.trTab='queue'}}
 
-/* ---------- later phases ---------- */
-function phase(k){const C={crm:['Corporate CRM','Phase 2',['Company master with associated and prospective companies','HR contact database','Allocate companies to individual T&P staff','Calling and visit log with outcomes','Follow-up queue with due dates','MOU register with start/expiry and renewal alerts','Hiring requirements captured per company → pre-fill new drives','T&P Head view of each staff member\'s engagement activity'],'Company portal login — yes or no?'],
-  training:['Training management','Phase 2',['Training partner registration and logins','Programme creation and batch formation from skill gaps','Batch attendance by partner or faculty','Course completion tracking','Certificate upload','Completion feeds the student\'s skill record as Level 1 — still needs verification'],'What a training partner can see about students.'],
-  reports:['Reports, roles & integrations','Phase 3',['The 19 reports listed in the requirements, each with export','Permission matrix for T&P Head, staff, faculty, verifier, partner, student','Email, SMS and Google Meet integration','Student App: drive alerts, applications, CV and offer letter access','Live data from SIS, Examination, Academic, Attendance and Hostel modules'],'Final permission matrix.']}[k];
-  V.innerHTML=`<div class="top"><div><h1>${C[0]}</h1><p class="sub">${C[1]} — not in this prototype yet.</p></div></div><div class="ph card"><h2>What this phase adds</h2><ul>${C[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="warn">Blocking decision: ${esc(C[3])}</p></div>`}
+/* ---------- communication ---------- */
+function genComms(){return{ch:{Email:true,SMS:true,WhatsApp:false,'App push':true},meet:'Google Meet',sender:'OKDTNP',
+  tpl:{drive:'Dear {student}, {company} is hiring {role} ({package} LPA). You are eligible. Apply in the Student App before {date}.',round:'Dear {student}, you are selected for the {round} round of {company} on {date}. Join: {link}',offer:'Congratulations {student}! Your offer letter from {company} is available in the Student App.',cv:'Dear {student}, the T&P office has updated your CV for {company}. View it in the Student App.',event:'Dear {student}, you are registered for {event} on {date}. Attendance is recorded.'},log:[]}}
+function notify(kind,n,detail){if(!CM||!n)return;CM.log.unshift({at:new Date().toLocaleString('en-IN',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),kind,n,ch:Object.keys(CM.ch).filter(k=>CM.ch[k]),detail,by:who().n});if(CM.log.length>200)CM.log.length=200;save()}
+const TPLN={drive:'Drive announcement',round:'Round schedule',offer:'Offer letter available',cv:'CV updated',event:'Event invitation'};
+function comms(){const head=isHead();
+  V.innerHTML=`<div class="top"><div><h1>Communication</h1><p class="sub">Channels, message templates and a log of every message the module sends.</p></div></div>
+  <p class="warn" style="margin:0 0 16px">Prototype: messages are logged, not sent. Email, SMS and WhatsApp gateways connect at build time.</p>
+  <div class="grid g2e"><div class="card"><h2>Channels</h2>${Object.keys(CM.ch).map(k=>`<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line)"><span>${k}</span><div class="seg"><button class="${CM.ch[k]?'on g':''}" data-ch="${esc(k)}|1" ${head?'':'disabled'}>On</button><button class="${CM.ch[k]?'':'on r'}" data-ch="${esc(k)}|0" ${head?'':'disabled'}>Off</button></div></div>`).join('')}
+    <div class="fg" style="margin-top:12px"><label class="f">Interview links<select class="inp" id="cmeet" ${head?'':'disabled'}>${['Google Meet','Zoom','Microsoft Teams'].map(x=>`<option ${CM.meet===x?'selected':''}>${x}</option>`).join('')}</select></label><label class="f">SMS sender ID<input class="inp" id="csend" maxlength="6" value="${esc(CM.sender)}" ${head?'':'disabled'}></label></div>
+    ${head?'':'<p class="note">Only the T&amp;P Head changes channel settings.</p>'}</div>
+   <div class="card"><h2>Templates</h2><p class="note" style="margin-top:0">Placeholders: {student} {company} {role} {package} {round} {date} {link} {event}</p>${Object.entries(CM.tpl).map(([k,v])=>`<label class="f" style="margin-bottom:10px">${TPLN[k]}<textarea class="inp" rows="2" data-tpl="${k}" ${head?'':'disabled'}>${esc(v)}</textarea></label>`).join('')}</div></div>
+  <div class="card" style="margin-top:16px"><div class="row sp"><h2>Outbox</h2><span class="note">${CM.log.length} messages logged</span></div><div class="scroll"><table class="t stack"><thead><tr><th>When</th><th>Message</th><th class="num">Recipients</th><th>Channels</th><th>Detail</th><th>Triggered by</th><th>Status</th></tr></thead><tbody>
+   ${CM.log.map(l=>`<tr><td style="white-space:nowrap" class="note">${esc(l.at)}</td><td><b>${esc(l.kind)}</b></td><td class="num">${l.n}</td><td>${l.ch.map(c=>`<span class="chip">${esc(c)}</span>`).join('')||'<span class="note">none on</span>'}</td><td class="note">${esc(l.detail)}</td><td>${esc(l.by)}</td><td>${chip('Logged','a')}</td></tr>`).join('')||'<tr><td>Nothing sent yet. Announce a drive, notify a round, upload an offer letter or publish training results, and the message appears here.</td></tr>'}
+  </tbody></table></div></div>`;
+  V.querySelectorAll('[data-ch]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.ch.split('|');CM.ch[k]=v==='1';save();comms()});
+  const m=$('#cmeet');m.onchange=()=>{CM.meet=m.value;save();toast('Interview link provider updated.')};
+  const sd=$('#csend');sd.onchange=()=>{CM.sender=sd.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,6);save();comms()};
+  V.querySelectorAll('[data-tpl]').forEach(t=>t.onchange=()=>{CM.tpl[t.dataset.tpl]=t.value;save();toast('Template saved.')})}
 
-try{const j=JSON.parse(localStorage.getItem('tp-proto-v6')||'null');if(j&&j.S&&j.D&&j.CO&&j.TR){S=j.S;D=j.D;CO=j.CO;TR=j.TR;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
+/* ---------- reports ---------- */
+const avg=a=>a.length?Math.round(a.reduce((p,q)=>p+q,0)/a.length):'';
+const RX=()=>UI.rdept==='All'?S:S.filter(x=>x.dept===UI.rdept);
+const cleared=ap=>ap.att&&ap.r.every(y=>y==='S');
+const offRows=X=>{const has=new Set(X.map(x=>x.id)),out=[];D.forEach(d=>Object.entries(d.apps).forEach(([id,ap])=>{if(has.has(id)&&cleared(ap))out.push({d,x:S.find(y=>y.id===id),ap})}));return out};
+const REPORTS=[
+ ['r1','Student 360° Profile Report','Students & skills',()=>({cols:['Student','Roll no.','Course','Class X %','Class XII %','CGPA','Academic %','Backlogs','Verified skills','Trainings','Events attended','Placement','Policy status'],
+   rows:RX().map(x=>[x.name,x.roll,x.course,x.x,x.xii,+cgpa(x).toFixed(2),pct(x),x.bk,ver(x).filter(k=>!k.auto).map(k=>k.n+' '+k.v).join('; '),x.tr.length,x.ev.length,sumS(x),statusAt(x,D.length).k])})],
+ ['r2','Skill-wise Student Report','Students & skills',()=>({skill:true,cols:['Skill','Student','Roll no.','Course','Trained by','Assessed %','Verified %','Status'],
+   rows:RX().flatMap(x=>x.sk.filter(k=>UI.rskill==='All'||k.n===UI.rskill).map(k=>[k.n,x.name,x.roll,x.course,k.pend?k.pend.src:k.src,k.pend?k.pend.score:k.init,k.ver??'',k.pend?'Re-assessed, pending':k.ver!=null?'Verified':needsV(k)?'Pending':'Assessed (verification not required)'])).sort((a,b)=>a[0].localeCompare(b[0])||(+b[6]||0)-(+a[6]||0))})],
+ ['r3','Skill Verification Report','Students & skills',()=>{const X=RX();return{cols:['Skill','Rule','Entries','Verified','Pending','Counted without verification','Avg. assessed %','Avg. verified %','Avg. change on verification'],
+   rows:ALLSK.map(n=>{const K=X.flatMap(x=>x.sk.filter(k=>k.n===n));if(!K.length)return null;const V_=K.filter(k=>k.ver!=null);return[n,cur().skv[n]==='auto'?'Not required':'Required',K.length,V_.length,K.filter(k=>needsV(k)||k.pend).length,K.filter(k=>k.ver==null&&!needsV(k)).length,avg(K.map(k=>k.init)),avg(V_.map(k=>k.ver)),V_.length?avg(V_.map(k=>k.ver-k.init)):'']}).filter(Boolean)}}],
+ ['r12','Student-wise Event Attendance Summary','Students & skills',()=>({cols:['Student','Roll no.','Course','Drives applied','Drives attended','Training sessions held','Training sessions attended','Events registered','Events attended','Overall attendance'],
+   rows:RX().map(x=>{let da=0,dt=0,th=0,ta=0;D.forEach(d=>{const a=d.apps[x.id];if(a&&a.att!==null){da++;if(a.att)dt++}});TR.progs.forEach(p=>{const b=p.batch[x.id];if(b){th+=p.held;for(let i=0;i<p.held;i++)if(b.att[i])ta++}});
+     const er=TR.events.filter(e=>e.reg.includes(x.id)).length,ea=TR.events.filter(e=>e.att.includes(x.id)).length,tot=da+th+er;return[x.name,x.roll,x.course,da,dt,th,ta,er,ea,tot?Math.round((dt+ta+ea)/tot*100)+'%':'—']})})],
+ ['r13','Blacklisted & Restricted Students Report','Students & skills',()=>({cols:['Student','Roll no.','Course','No-shows','Offers not joined','Status','Effect on next drive','Lifted'],
+   rows:RX().map(x=>({x,st:statusAt(x,D.length)})).filter(r=>r.st.k!=='Clear').map(({x,st})=>[x.name,x.roll,x.course,st.h.ns,st.h.nj,st.k,st.k==='Blacklisted'?'Excluded from all drives':st.k==='Restricted'?`Excluded from next ${st.left}`:'Warning only',P.lift[x.id]!=null?'Yes':''])})],
+ ['r4','Company Database Report','Corporate',()=>({cols:['Company','Sector','City','Type','Owner','Primary HR','Designation','Mobile','Email','MOU'],
+   rows:CO.map(c=>{const h=c.cts.find(x=>x.pr)||c.cts[0]||{};return[c.name,c.sector,c.city,c.type,sn(c.own),h.n||'',h.des||'',h.ph||'',h.em||'',mouSt(c)[0]]})})],
+ ['r5','Corporate Calling & Visit Report','Corporate',()=>({cols:['Date','Company','Staff','Type','Contact','Outcome'],
+   rows:CO.flatMap(c=>c.acts.map(a=>({c,a}))).sort((m,n)=>n.a.date.localeCompare(m.a.date)).map(({c,a})=>[a.date,c.name,sn(a.by),a.t,a.ct||'',a.out])})],
+ ['r6','MOU Status & Expiry Report','Corporate',()=>({cols:['Company','Status','Start','End','Days to expiry','Owner'],
+   rows:CO.slice().sort((a,b)=>(a.mou.end||'9999').localeCompare(b.mou.end||'9999')).map(c=>[c.name,mouSt(c)[0],c.mou.start||'',c.mou.end||'',c.mou.end?daysTo(c.mou.end):'',sn(c.own)])})],
+ ['r7','Training Attendance Report','Training',()=>{const has=new Set(RX().map(x=>x.id));return{cols:['Programme','Partner','Student','Roll no.','Course','Sessions held','Attended','Attendance'],
+   rows:TR.progs.flatMap(p=>Object.entries(p.batch).filter(([id])=>has.has(id)).map(([id,b])=>{const x=S.find(y=>y.id===id);let a=0;for(let i=0;i<p.held;i++)if(b.att[i])a++;return[p.name,pname(p.pid),x.name,x.roll,x.course,p.held,a,p.held?attPct(p,b)+'%':'—']}))}}],
+ ['r8','Training Certification Report','Training',()=>{const has=new Set(RX().map(x=>x.id));return{cols:['Programme','Partner','Student','Roll no.','Status','Scores','Certificate','Published'],
+   rows:TR.progs.flatMap(p=>Object.entries(p.batch).filter(([id])=>has.has(id)).map(([id,b])=>{const x=S.find(y=>y.id===id),st=p.held<p.sessions?'In progress':attPct(p,b)>=p.minAtt?'Completed':'Attendance short';return[p.name,pname(p.pid),x.name,x.roll,st,p.skills.filter(n=>b.score[n]!=null).map(n=>n+' '+b.score[n]).join('; '),b.cert||'',p.published?'Yes':'No']}))}}],
+ ['r9','Placement Drive Eligibility Report','Placement',()=>{const X=RX(),cats=['Academic %','Backlogs','Skill missing','Skill unverified','Skill below cut-off','Placement policy','Already placed'];return{cols:['Company','Role','Date','In scope','Eligible',...cats],
+   rows:D.map((d,i)=>{const E=X.filter(x=>d.courses.includes(x.course)).map(x=>elig(x,d,i));return[d.co,d.role,d.date,E.length,E.filter(e=>e.ok).length,...cats.map(c=>E.filter(e=>!e.ok&&e.C.includes(c)).length)]})}}],
+ ['r10','Placement Drive Attendance Report','Placement',()=>{const has=new Set(RX().map(x=>x.id));return{cols:['Company','Role','Date','Applied','Appeared','Absent','Unmarked','Attendance'],
+   rows:D.map(d=>{const A=Object.entries(d.apps).filter(([id])=>has.has(id)).map(([,a])=>a),ap=A.filter(a=>a.att===true).length,ab=A.filter(a=>a.att===false).length;return[d.co,d.role,d.date,A.length,ap,ab,A.length-ap-ab,ap+ab?Math.round(ap/(ap+ab)*100)+'%':'—']})}}],
+ ['r11','Round-wise Selection & Rejection Report','Placement',()=>{const has=new Set(RX().map(x=>x.id));return{cols:['Company','Role','Round','Judged','Selected','Rejected','Pending'],
+   rows:D.flatMap(d=>{const A=Object.entries(d.apps).filter(([id,a])=>has.has(id)&&a.att).map(([,a])=>a);return d.rounds.map((r,k)=>{const J=A.filter(a=>k===0||a.r[k-1]==='S');return[d.co,d.role,`${k+1}. ${r}`,J.length,J.filter(a=>a.r[k]==='S').length,J.filter(a=>a.r[k]==='R').length,J.filter(a=>a.r[k]==='P').length]})})}}],
+ ['r14','Offer Letter Status Report','Placement',()=>({cols:['Company','Role','Student','Roll no.','Course','Package (LPA)','Offer letter'],rows:offRows(RX()).map(({d,x,ap})=>[d.co,d.role,x.name,x.roll,x.course,d.pkg,ap.ol||'Pending'])})],
+ ['r15','NOC Status Report','Placement',()=>({cols:['Company','Role','Student','Roll no.','Offer letter','NOC','Joining'],rows:offRows(RX()).filter(r=>r.ap.ol).map(({d,x,ap})=>[d.co,d.role,x.name,x.roll,'Issued',ap.noc?'Issued':'Pending',ap.join])})],
+ ['r16','Joining Status Report','Placement',()=>({cols:['Company','Role','Student','Roll no.','Course','Package (LPA)','Joining status'],rows:offRows(RX()).filter(r=>r.ap.ol).map(({d,x,ap})=>[d.co,d.role,x.name,x.roll,x.course,d.pkg,ap.join])})],
+ ['r17','Department-wise Placement Analysis','Analysis',()=>({nodept:true,cols:['Department','Students','Eligible for ≥1 drive','Applied','Selected','Offers','Joined','Offer rate'],rows:DEPTS.map(dp=>{const m=metrics(S.filter(x=>x.dept===dp));return[dp,m.n,m.eany,m.reg,m.sel,m.ol,m.jn,m.rate+'%']})})],
+ ['r18','Company-wise Placement Analysis','Analysis',()=>{const has=new Set(RX().map(x=>x.id));return{cols:['Company','Drives','Highest package (LPA)','Applied','Appeared','Selected','Offers','Joined'],
+   rows:[...new Set(D.map(d=>d.co))].map(co=>{const ds=D.filter(d=>d.co===co),A=ds.flatMap(d=>Object.entries(d.apps).filter(([id])=>has.has(id)).map(([,a])=>a));return[co,ds.length,Math.max(...ds.map(d=>d.pkg)),A.length,A.filter(a=>a.att).length,A.filter(cleared).length,A.filter(a=>cleared(a)&&a.ol).length,A.filter(a=>a.join==='Joined').length]})}}],
+ ['r19','Overall Placement Summary','Analysis',()=>{const m=metrics(RX());return{cols:['Measure','Value'],rows:[['Session','2026–27'],['Department',UI.rdept],['Final-year students',m.n],['Eligible for at least one drive',m.eany],['Applied to at least one drive',m.reg],['Placement drives',D.length],['Students selected',m.sel],['Offer letters',m.ol],['NOCs issued',m.noc],['Joined',m.jn],['Placement rate',m.rate+'% of '+m.base],['Registered companies',CO.length],['Active MOUs',CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length],['Training programmes',TR.progs.length],['Workshops & guest lectures',TR.events.length]]}}]];
+const csvOf=(cols,rows)=>[cols,...rows].map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
+function reports(){let R_=REPORTS.find(r=>r[0]===UI.rep)||REPORTS[0];const out=R_[3](),groups=[...new Set(REPORTS.map(r=>r[2]))];
+  V.innerHTML=`<div class="top"><div><h1>Reports</h1><p class="sub">19 reports built live from drives, students, CRM and training data. Session 2026–27.</p></div></div>
+  <div class="grid" style="grid-template-columns:minmax(0,280px) minmax(0,1fr);align-items:start" id="rgrid">
+   <div class="card" style="padding:10px">${groups.map(g=>`<div class="navh" style="padding:10px 10px 4px">${g}</div>${REPORTS.filter(r=>r[2]===g).map(r=>`<a href="#reports" data-rp="${r[0]}" class="rpl ${r===R_?'on':''}">${REPORTS.indexOf(r)+1<10?'':''}${esc(r[1])}</a>`).join('')}`).join('')}</div>
+   <div class="card"><div class="row sp"><h2 style="margin:0">${esc(R_[1])}</h2><div class="row"><button class="btn s" id="rcopy">Copy as CSV</button><button class="btn s p" id="rdl">Download CSV</button></div></div>
+    <div class="row" style="margin:12px 0">${out.nodept?'':`<label class="note">Department <select class="inp" id="rdept" style="width:auto;display:inline-block;min-height:34px;padding:4px 8px">${['All',...DEPTS].map(d=>`<option ${UI.rdept===d?'selected':''}>${d}</option>`).join('')}</select></label>`}
+     ${out.skill?`<label class="note">Skill <select class="inp" id="rskill" style="width:auto;display:inline-block;min-height:34px;padding:4px 8px">${['All',...ALLSK].map(d=>`<option ${UI.rskill===d?'selected':''}>${esc(d)}</option>`).join('')}</select></label>`:''}<span class="note">${out.rows.length} rows</span></div>
+    <div class="scroll" style="max-height:640px;overflow:auto"><table class="t"><thead><tr>${out.cols.map(c=>`<th style="position:sticky;top:0;background:var(--card)">${esc(c)}</th>`).join('')}</tr></thead><tbody>${out.rows.map(r=>`<tr>${r.map(v=>`<td class="${typeof v==='number'?'num':''}">${esc(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${out.cols.length}">No rows for this filter.</td></tr>`}</tbody></table></div></div></div>`;
+  V.querySelectorAll('[data-rp]').forEach(a=>a.onclick=e=>{e.preventDefault();UI.rep=a.dataset.rp;reports()});
+  const rd=$('#rdept');if(rd)rd.onchange=()=>{UI.rdept=rd.value;reports()};
+  const rs=$('#rskill');if(rs)rs.onchange=()=>{UI.rskill=rs.value;reports()};
+  const csv=csvOf(out.cols,out.rows),fn=R_[1].replace(/[^A-Za-z0-9]+/g,'_')+'.csv';
+  $('#rcopy').onclick=async()=>{try{await navigator.clipboard.writeText(csv);toast('CSV copied. Paste into Excel or Google Sheets.')}catch(e){toast('Copy was blocked here.')}};
+  $('#rdl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+csv],{type:'text/csv'}));a.download=fn;document.body.appendChild(a);a.click();a.remove();toast(`Downloading ${fn}. If nothing happens, use Copy as CSV.`)}catch(e){toast('Download blocked here. Use Copy as CSV.')}}}
+
+/* ---------- later phases ---------- */
+function phase(k){const C={roles:['Roles & permissions','Next in Phase 3',['A matrix of roles (T&P Head, T&P Staff, Faculty, Skill Verifier, Training Partner, Student) against actions','The T&P Head edits it; every screen enforces it','Today the prototype hard-codes these rules: staff see only their companies, only the Head edits policy, only the verifier or Head approves skills, partners see only their own programmes'],'The client\'s final permission matrix.'],
+  app:['Student App','Next in Phase 3',['Drive alerts and one-tap apply for eligible drives','Application and round status','Notifications log','View and download CV and offer letter','Skill and training record, with verification status'],'Whether the Student App is the confirmed channel.']}[k];
+  V.innerHTML=`<div class="top"><div><h1>${C[0]}</h1><p class="sub">${C[1]}. Not built yet.</p></div></div><div class="ph card"><h2>What it adds</h2><ul>${C[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="warn">Needed from the client: ${esc(C[3])}</p></div>`}
+
+try{const j=JSON.parse(localStorage.getItem('tp-proto-v7')||'null');if(j&&j.S&&j.D&&j.CO&&j.TR&&j.CM){S=j.S;D=j.D;CO=j.CO;TR=j.TR;CM=j.CM;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
 {const w=$('#who');w.innerHTML=STAFF.map(x=>`<option value="${x.id}">${esc(x.n)} — ${x.r}</option>`).join('');w.value=UI.uid;w.onchange=()=>{UI.uid=w.value;UI.draft=null;UI.cown='All';UI.crmTab='companies';UI.trTab='progs';toast(`Signed in as ${who().n} (${who().r}).`);rerender()}}
-$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v6')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
+$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v7')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
 addEventListener('hashchange',route);route();
 }
 </script>
