@@ -161,7 +161,8 @@ function polV(idx){let v=P.versions[0];for(const x of P.versions)if(x.at<=idx)v=
 const pol=idx=>polV(idx).snap,cur=()=>P.versions[P.versions.length-1].snap;
 const TODAY='2026-12-01',DAY=864e5,T0=Date.parse(TODAY+'T00:00Z');
 const addD=n=>new Date(T0+n*DAY).toISOString().slice(0,10),daysTo=iso=>Math.round((Date.parse(iso+'T00:00Z')-T0)/DAY);
-const STAFF=[{id:'U1',n:'Neha Kapoor',r:'T&P Head',head:true},{id:'U2',n:'Amit Rana',r:'T&P Staff'},{id:'U3',n:'Sonal Mehta',r:'T&P Staff'},{id:'U4',n:'Rohit Bhardwaj',r:'T&P Staff'}];
+const STAFF=[{id:'U1',n:'Neha Kapoor',r:'T&P Head',head:true},{id:'U2',n:'Amit Rana',r:'T&P Staff'},{id:'U3',n:'Sonal Mehta',r:'T&P Staff'},{id:'U4',n:'Rohit Bhardwaj',r:'T&P Staff'},{id:'U5',n:'Karan Sethi',r:'Training Partner (SkillBridge)',partner:'TP1'},{id:'U6',n:'Dr. Sunita Rao',r:'Skill Verifier',verifier:true}];
+const TPS=()=>STAFF.filter(x=>!x.partner&&!x.verifier);
 const ALLSK=[...new Set(Object.values(COURSES).flatMap(c=>c[1]))].sort();
 const SECT={'ABC Technologies':'IT services','Medivance Pharma':'Pharmaceuticals','Finlytic Capital':'Financial services','Kestrel Systems':'Embedded & electronics','Nexora Software':'Product software','Brightpath Analytics':'Analytics','Orbit Retail':'Retail','Lumen Health':'Healthcare','Quanta Infra':'Infrastructure','Vertex Motors':'Automotive','Cloudnine Hospitals':'Healthcare','Sparrow Fintech':'Fintech'};
 const CITY=['Noida','Gurugram','Bengaluru','Pune','Hyderabad','Chandigarh','Mumbai'];
@@ -184,8 +185,8 @@ function genCRM(){const names=[...COMPANIES,'Vertex Motors','Cloudnine Hospitals
     const m=MOU[n],reqs=D.filter(d=>d.co===n).map((d,k)=>({id:id+'R'+k,role:d.role,courses:d.courses,skills:d.skills,match:d.match,pkg:d.pkg,count:ri(5,20),month:d.date,status:'Drive created',drive:d.id}));
     if(REQ[n])reqs.push({id:id+'R9',...REQ[n],status:'Open'});
     return{id,name:n,sector:SECT[n],city:CITY[i%CITY.length],type:i<9?'Associated':'Prospective',own,cts,mou:{st:m[0],start:m[1],end:m[2]},reqs,acts,fus}})}
-const who=()=>STAFF.find(x=>x.id===UI.uid),isHead=()=>who().head,sn=id=>(STAFF.find(x=>x.id===id)||{n:'—'}).n;
-let S,D,P,CO;
+const who=()=>STAFF.find(x=>x.id===UI.uid),isHead=()=>!!who().head,isPartner=()=>!!who().partner,canVerify=()=>!!(who().head||who().verifier),sn=id=>(STAFF.find(x=>x.id===id)||{n:'—'}).n;
+let S,D,P,CO,TR;
 const newApp=d=>({att:null,r:d.rounds.map(()=>'P'),ol:'',noc:false,join:'Pending'});
 function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
   for(const s of S.filter(s=>elig(s,d,i).ok)){
@@ -201,8 +202,8 @@ function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
       if(t==='closed'){ap.noc=!!ap.ol&&rnd()<.95;ap.join=!ap.ol?'Pending':(rnd()<.86?'Joined':'Not joined')}
       else{ap.noc=rnd()<.4;ap.join=rnd()<.3&&ap.ol?'Joined':'Pending'}}
   }})}
-function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate();CO=genCRM()}
-const save=()=>{try{localStorage.setItem('tp-proto-v5',JSON.stringify({S,D,P,CO}))}catch(e){}};
+function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate();CO=genCRM();genTraining()}
+const save=()=>{try{localStorage.setItem('tp-proto-v6',JSON.stringify({S,D,P,CO,TR}))}catch(e){}};
 
 /* ---------- rules ---------- */
 const cgpa=s=>s.sg.reduce((a,b)=>a+b,0)/s.sg.length;
@@ -242,16 +243,16 @@ const chip=(t,c)=>`<span class="chip ${c??tone(t)}">${esc(t)}</span>`;
 const fmtD=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const STAGES=['open','attendance','rounds','offers','closed'],STL={open:'Applications open',attendance:'Marking attendance',rounds:'Selection rounds',offers:'Offers & joining',closed:'Closed'};
 const stTone={open:'o',attendance:'a',rounds:'a',offers:'g',closed:''};
-try{const j=JSON.parse(localStorage.getItem('tp-proto-v5')||'null');if(j&&j.S&&j.D&&j.CO){S=j.S;D=j.D;CO=j.CO;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
 
 /* ---------- nav & routing ---------- */
-const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['crm','Corporate CRM'],['compliance','Compliance'],['policies','Policies'],['h','Later phases'],['training','Training','Phase 2'],['reports','Reports & roles','Phase 3']];
-let UI={uid:'U1',crmTab:'companies',cq:'',cown:'All',ctype:'All',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
-function route(){const h=location.hash.slice(1)||'dashboard';
-  $('#nav').innerHTML=NAV.map(n=>n[0]==='h'?`<div class="navh">${n[1]}</div>`:`<a href="#${n[0]}" class="${h===n[0]||(n[0]==='drives'&&h.startsWith('drive'))||(n[0]==='crm'&&h.startsWith('company-'))?'on':''}">${n[1]}${n[2]?`<em>${n[2]}</em>`:''}</a>`).join('');
+const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['crm','Corporate CRM'],['training','Training'],['compliance','Compliance'],['policies','Policies'],['h','Later phases'],['reports','Reports & roles','Phase 3']];
+let UI={uid:'U1',trTab:'progs',ptab:{},qsk:'All',crmTab:'companies',cq:'',cown:'All',ctype:'All',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
+function route(){let h=location.hash.slice(1)||'dashboard';if(isPartner()&&h!=='training'&&!h.startsWith('prog-'))h='training';
+  $('#nav').innerHTML=NAV.filter(n=>!isPartner()||n[0]==='training').map(n=>n[0]==='h'?`<div class="navh">${n[1]}</div>`:`<a href="#${n[0]}" class="${h===n[0]||(n[0]==='drives'&&h.startsWith('drive'))||(n[0]==='crm'&&h.startsWith('company-'))||(n[0]==='training'&&h.startsWith('prog-'))?'on':''}">${n[1]}${n[2]?`<em>${n[2]}</em>`:''}</a>`).join('');
+  if(h.startsWith('prog-')){const pg=TR.progs.find(x=>x.id===h.slice(5));if(pg)return progPage(pg)}
   if(h.startsWith('company-')){const c=CO.find(x=>x.id===h.slice(8));if(c)return companyPage(c)}
   if(h.startsWith('drive-')){const d=D.find(x=>x.id===h.slice(6));if(d)return drivePage(d)}
-  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm,training:()=>phase('training'),reports:()=>phase('reports')}[h]||dashboard)();
+  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm,training,reports:()=>phase('reports')}[h]||dashboard)();
   window.scrollTo(0,0)}
 function rerender(){save();const y=scrollY;route();scrollTo(0,y);if(UI.sid)drawer()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
@@ -279,7 +280,7 @@ function dashboard(){const X=UI.dept==='All'?S:S.filter(s=>s.dept===UI.dept);con
    ${[['Final-year students',m.n,UI.dept==='All'?'all departments':UI.dept],['Eligible for ≥1 drive',m.eany,'from verified data'],['Placement drives',D.length,D.filter(d=>d.stage!=='closed').length+' active'],['Students selected',m.sel,'cleared all rounds'],['Offer letters',m.ol,'uploaded'],['NOCs issued',m.noc,''],['Joined',m.jn,'confirmed'],['Restricted / blacklisted',m.bad,'by policy']].map(k=>`<div class="kpi"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')}
    <div class="kpi hl"><small>Placement rate</small><div class="v">${m.rate}%</div><div class="d">${m.ol} offers ${BL[P.basis]} (${m.base}) · <a href="#policies">change basis</a></div></div>
   </div>
-  <div class="kpis">${(()=>{const F=CO.flatMap(c=>c.fus.filter(f=>!f.done));return[['Registered companies',CO.length,CO.filter(c=>c.type==='Prospective').length+' prospective'],['Active MOUs',CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length,CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0&&daysTo(c.mou.end)<=60).length+' expiring in 60 days'],['Open hiring requirements',CO.reduce((n,c)=>n+c.reqs.filter(r=>r.status==='Open').length,0),'no drive yet'],['Follow-ups overdue',F.filter(f=>daysTo(f.due)<0).length,F.length+' open in total']].map(k=>`<div class="kpi" data-go="#crm" style="cursor:pointer"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')})()}</div>
+  <div class="kpis">${(()=>{const F=CO.flatMap(c=>c.fus.filter(f=>!f.done));return[['Registered companies',CO.length,CO.filter(c=>c.type==='Prospective').length+' prospective'],['Active MOUs',CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length,CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0&&daysTo(c.mou.end)<=60).length+' expiring in 60 days'],['Open hiring requirements',CO.reduce((n,c)=>n+c.reqs.filter(r=>r.status==='Open').length,0),'no drive yet'],['Follow-ups overdue',F.filter(f=>daysTo(f.due)<0).length,F.length+' open in total'],['Training programmes',TR.progs.length,TR.progs.filter(p=>PSTAT(p)==='Ongoing').length+' ongoing','#training'],['Skill verifications pending',S.reduce((n,x)=>n+x.sk.filter(k=>needsV(k)||k.pend).length,0),'in verification queue','#training']].map(k=>`<div class="kpi" data-go="${k[3]||'#crm'}" style="cursor:pointer"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')})()}</div>
   <div class="grid g2"><div class="card"><div class="row sp"><h2>Placement funnel, all drives</h2><span class="note">counts are student × drive</span></div>
     ${fr.map((r,i)=>`<div class="fun"><span>${r[0]}</span><div class="bar"><i class="${i===7?'j':''}" style="width:${r[1]/mx*100}%"></i></div><b class="num">${r[1]}</b></div>`).join('')}</div>
    <div class="card"><h2>Needs attention</h2>${att.map(a=>`<div class="att" data-go="${a[2]}"><b class="num">${a[0]}</b><span>${a[1]}</span></div>`).join('')}</div></div>
@@ -293,7 +294,7 @@ function dashboard(){const X=UI.dept==='All'?S:S.filter(s=>s.dept===UI.dept);con
 
 /* ---------- students ---------- */
 function students(){const q=UI.q.toLowerCase();
-  const L=S.filter(s=>(UI.sdept==='All'||s.dept===UI.sdept)&&(!q||(s.name+s.roll+s.sk.map(k=>k.n).join(' ')).toLowerCase().includes(q))).map(s=>({s,o:sumS(s),c:statusAt(s,D.length).k,pv:s.sk.filter(k=>needsV(k)).length}))
+  const L=S.filter(s=>(UI.sdept==='All'||s.dept===UI.sdept)&&(!q||(s.name+s.roll+s.sk.map(k=>k.n).join(' ')).toLowerCase().includes(q))).map(s=>({s,o:sumS(s),c:statusAt(s,D.length).k,pv:s.sk.filter(k=>needsV(k)||k.pend).length}))
    .filter(r=>UI.fst==='All'||(UI.fst==='Placed'?['Joined','Offer issued','Selected'].includes(r.o):UI.fst==='Unplaced'?!['Joined','Offer issued','Selected'].includes(r.o):UI.fst==='Verification pending'?r.pv:['Restricted','Blacklisted','Warning'].includes(r.c)));
   V.innerHTML=`<div class="top"><div><h1>Student 360</h1><p class="sub">Profiles assembled from SIS, Examination, Academic, Hostel and T&amp;P records. Click a student.</p></div></div>
   <div class="card"><div class="row" style="margin-bottom:12px"><input class="inp" id="q" placeholder="Search name, roll no. or skill" value="${esc(UI.q)}" style="max-width:320px">
@@ -335,7 +336,7 @@ function drawer(){const s=S.find(x=>x.id===UI.sid);if(!s)return;const st=statusA
        <p class="note">Placement policy: ${chip(st.k)} ${st.h.ns?`${st.h.ns} no-show(s)`:''} ${st.h.nj?`· ${st.h.nj} offer(s) not joined`:''}</p></div></div>`}
   if(UI.stab==='skills'){b=`<div class="card"><div class="row sp"><h3>Skill verification</h3><span class="note">Level 1 faculty or trainer assessment → Level 2 verifier. Skills set to “Not required” in Policies count at the assessed %.</span></div>
    <div class="scroll"><table class="t stack"><thead><tr><th>Skill</th><th>Training source</th><th class="num">Faculty assessed</th><th class="num">Verified</th><th>Action</th></tr></thead><tbody>
-   ${s.sk.map((k,i)=>`<tr><td><b>${esc(k.n)}</b></td><td>${esc(k.src)}</td><td class="num">${k.init}%</td><td class="num">${k.ver!=null?k.ver+'%':needsV(k)?chip('Pending','a'):chip('Not required','')}</td>
+   ${s.sk.map((k,i)=>`<tr><td><b>${esc(k.n)}</b></td><td>${esc(k.src)}</td><td class="num">${k.init}%</td><td class="num">${k.ver!=null?k.ver+'%':needsV(k)?chip('Pending','a'):chip('Not required','')}${k.pend?' '+chip(`New ${k.pend.score}% from ${k.pend.src} pending`,'a'):''}</td>
     <td><div class="row" style="flex-wrap:nowrap"><input class="inp" type="number" min="0" max="100" value="${k.ver??k.init}" data-vi="${i}" style="width:82px;min-height:34px;padding:4px 8px" aria-label="Verified % for ${esc(k.n)}"><button class="btn s" data-vs="${i}">${k.ver==null?'Verify':'Revise'}</button></div></td></tr>`).join('')}
    </tbody></table></div><p class="note">Open decision: number of verification levels and who gives final approval.</p></div>`}
   if(UI.stab==='placement'){const rows=D.map((d,i)=>{const ap=d.apps[s.id],e=elig(s,d,i);if(e.out)return'';return`<tr><td class="nm"><b>${esc(d.co)}</b><small>${esc(d.role)} · ${fmtD(d.date)}</small></td><td>${ap?chip(apState(d,ap)):e.ok?chip('Eligible, not applied',''):`<span class="note">Not eligible: ${e.R.map(esc).join('; ')}</span>`}</td><td>${ap&&ap.ol?`<span class="note">${esc(ap.ol)}</span>`:''}</td></tr>`}).join('');
@@ -352,7 +353,7 @@ function drawer(){const s=S.find(x=>x.id===UI.sid);if(!s)return;const st=statusA
    <div class="tabs">${T.map(t=>`<button data-st="${t[0]}" class="${UI.stab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div></div><div class="db">${b}</div>`;
   $('#dx').onclick=closeS;
   document.querySelectorAll('[data-st]').forEach(x=>x.onclick=()=>{UI.stab=x.dataset.st;UI.edit=false;drawer()});
-  document.querySelectorAll('[data-vs]').forEach(x=>x.onclick=()=>{const i=+x.dataset.vs,v=cl(+document.querySelector(`[data-vi="${i}"]`).value||0,0,100);s.sk[i].ver=v;toast(`${s.sk[i].n} verified at ${v}% for ${s.name}. Eligibility recalculated.`);rerender()});
+  document.querySelectorAll('[data-vs]').forEach(x=>x.onclick=()=>{const i=+x.dataset.vs,v=cl(+document.querySelector(`[data-vi="${i}"]`).value||0,0,100);s.sk[i].ver=v;if(s.sk[i].pend){s.sk[i].init=s.sk[i].pend.score;s.sk[i].src=s.sk[i].pend.src;delete s.sk[i].pend}toast(`${s.sk[i].n} verified at ${v}% for ${s.name}. Eligibility recalculated.`);rerender()});
   const cvd=$('#cvd');if(cvd)cvd.onchange=e=>{UI.cvd=e.target.value;UI.edit=false;drawer()};
   const cvc=$('#cvc');if(cvc)cvc.onclick=async()=>{try{await navigator.clipboard.writeText($('#cvp').innerText);toast('CV text copied.')}catch(e){toast('Copy blocked here — select the text and copy manually.')}};
   const cve=$('#cve');if(cve)cve.onclick=()=>{UI.edit=!UI.edit;drawer()};
@@ -527,20 +528,20 @@ function crm(){const tab=UI.crmTab,head=isHead(),q=UI.cq.toLowerCase();
   const T=[['companies','Companies'],['followups','Follow-ups'],['mou','MOU register'],['team','Team activity']];
   const vis=CO.filter(c=>head?(UI.cown==='All'||c.own===UI.cown):c.own===UI.uid);let body='';
   if(tab==='companies'){const L=vis.filter(c=>(!q||(c.name+c.sector+c.city).toLowerCase().includes(q))&&(UI.ctype==='All'||c.type===UI.ctype));
-    body=`<div class="row" style="margin-bottom:12px"><input class="inp" id="cq" placeholder="Search company, sector or city" value="${esc(UI.cq)}" style="max-width:300px">${head?`<select class="inp" id="cown" style="width:auto"><option value="All">All staff</option>${STAFF.map(x=>`<option value="${x.id}" ${UI.cown===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:''}<select class="inp" id="ctype" style="width:auto">${['All','Associated','Prospective'].map(t=>`<option ${UI.ctype===t?'selected':''}>${t}</option>`).join('')}</select><span class="note">${L.length} companies${head?'':' assigned to you'}</span></div>
+    body=`<div class="row" style="margin-bottom:12px"><input class="inp" id="cq" placeholder="Search company, sector or city" value="${esc(UI.cq)}" style="max-width:300px">${head?`<select class="inp" id="cown" style="width:auto"><option value="All">All staff</option>${TPS().map(x=>`<option value="${x.id}" ${UI.cown===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:''}<select class="inp" id="ctype" style="width:auto">${['All','Associated','Prospective'].map(t=>`<option ${UI.ctype===t?'selected':''}>${t}</option>`).join('')}</select><span class="note">${L.length} companies${head?'':' assigned to you'}</span></div>
     <div class="scroll"><table class="t stack"><thead><tr><th>Company</th><th>Type</th><th>Owner</th><th>MOU</th><th>Last contact</th><th>Next follow-up</th><th class="num">Open req.</th><th class="num">Drives</th></tr></thead><tbody>
     ${L.map(c=>{const f=openF(c)[0],m=mouSt(c);return`<tr class="click" data-go="#company-${c.id}"><td class="nm"><b>${esc(c.name)}</b><small>${esc(c.sector)} · ${esc(c.city)}</small></td><td>${chip(c.type,c.type==='Associated'?'g':'o')}</td><td>${esc(sn(c.own))}</td><td>${chip(m[0],m[1])}</td><td class="note">${c.acts[0]?ago(c.acts[0].date):'—'}</td><td>${f?dueTxt(f.due):'<span class="note">—</span>'}</td><td class="num">${c.reqs.filter(r=>r.status==='Open').length||'—'}</td><td class="num">${D.filter(d=>d.co===c.name).length||'—'}</td></tr>`}).join('')||'<tr><td>No companies match.</td></tr>'}</tbody></table></div>
     <details style="margin-top:14px"><summary>+ Add company</summary><form id="addco" class="fg" style="margin-top:10px">
      <label class="f">Company name<input class="inp" name="name" required></label><label class="f">Sector<input class="inp" name="sector" required></label><label class="f">City<input class="inp" name="city"></label>
      <label class="f">Type<select class="inp" name="type"><option>Prospective</option><option>Associated</option></select></label>
-     ${head?`<label class="f">Assign to<select class="inp" name="own">${STAFF.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}</select></label>`:''}
+     ${head?`<label class="f">Assign to<select class="inp" name="own">${TPS().map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}</select></label>`:''}
      <div style="align-self:end"><button class="btn p" type="submit">Add company</button></div></form></details>`}
   if(tab==='followups'){const F=[];vis.forEach(c=>openF(c).forEach(f=>F.push({c,f})));F.sort((a,b)=>a.f.due.localeCompare(b.f.due));
     body=[['Overdue',F.filter(x=>daysTo(x.f.due)<0)],['Due today',F.filter(x=>daysTo(x.f.due)===0)],['Upcoming',F.filter(x=>daysTo(x.f.due)>0)]].map(([g,L])=>`<h3 style="margin-top:6px">${g} · ${L.length}</h3>${L.length?`<div class="scroll"><table class="t stack" style="margin-bottom:14px"><thead><tr><th>Company</th><th>Task</th><th>Due</th>${head?'<th>Owner</th>':''}<th>Action</th></tr></thead><tbody>${L.map(({c,f})=>`<tr><td class="nm"><a href="#company-${c.id}"><b>${esc(c.name)}</b></a></td><td>${esc(f.task)}</td><td>${dueTxt(f.due)}</td>${head?`<td>${esc(sn(f.by))}</td>`:''}<td><button class="btn s" data-fd="${c.id}|${f.id}">Mark done</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Nothing here.</p>'}`).join('')}
   if(tab==='mou'){const L=vis.slice().sort((a,b)=>(a.mou.end||'9999').localeCompare(b.mou.end||'9999'));
     body=`<div class="scroll"><table class="t stack"><thead><tr><th>Company</th><th>Status</th><th>Start</th><th>End</th><th>Owner</th><th>Action</th></tr></thead><tbody>${L.map(c=>{const m=mouSt(c);return`<tr><td class="nm"><a href="#company-${c.id}"><b>${esc(c.name)}</b></a></td><td>${chip(m[0],m[1])}</td><td class="note">${c.mou.start?fmtD(c.mou.start):'—'}</td><td class="note">${c.mou.end?fmtD(c.mou.end):'—'}</td><td>${esc(sn(c.own))}</td><td>${c.mou.end&&m[1]!=='g'?`<button class="btn s" data-renew="${c.id}">Renew 1 year</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`}
   if(tab==='team'){if(!head)body='<p class="note">Team activity is visible to the T&amp;P Head only.</p>';else{
-    const rows=STAFF.map(x=>{const cs=CO.filter(c=>c.own===x.id),A=CO.flatMap(c=>c.acts).filter(a=>a.by===x.id&&daysTo(a.date)>=-30),od=CO.flatMap(c=>c.fus).filter(f=>f.by===x.id&&!f.done&&daysTo(f.due)<0).length,dr=D.filter(d=>cs.some(c=>c.name===d.co));
+    const rows=TPS().map(x=>{const cs=CO.filter(c=>c.own===x.id),A=CO.flatMap(c=>c.acts).filter(a=>a.by===x.id&&daysTo(a.date)>=-30),od=CO.flatMap(c=>c.fus).filter(f=>f.by===x.id&&!f.done&&daysTo(f.due)<0).length,dr=D.filter(d=>cs.some(c=>c.name===d.co));
       return{x,cs:cs.length,calls:A.filter(a=>a.t==='Call').length,visits:A.filter(a=>a.t==='Visit'||a.t==='Meeting').length,od,dr:dr.length,off:dr.reduce((n,d)=>n+Object.values(d.apps).filter(a=>a.ol).length,0)}});
     const feed=CO.flatMap(c=>c.acts.map(a=>({c,a}))).sort((m,n)=>n.a.date.localeCompare(m.a.date)).slice(0,10);
     body=`<div class="scroll"><table class="t stack"><thead><tr><th>Staff</th><th class="num">Companies</th><th class="num">Calls (30d)</th><th class="num">Visits &amp; meetings (30d)</th><th class="num">Overdue follow-ups</th><th class="num">Drives</th><th class="num">Offers</th></tr></thead><tbody>${rows.map(r=>`<tr class="click" data-own="${r.x.id}"><td class="nm"><b>${esc(r.x.n)}</b><small>${r.x.r}</small></td><td class="num">${r.cs}</td><td class="num">${r.calls}</td><td class="num">${r.visits}</td><td class="num">${r.od?`<b style="color:var(--r)">${r.od}</b>`:0}</td><td class="num">${r.dr}</td><td class="num">${r.off}</td></tr>`).join('')}</tbody></table></div>
@@ -564,7 +565,7 @@ function crm(){const tab=UI.crmTab,head=isHead(),q=UI.cq.toLowerCase();
 function companyPage(c){const head=isHead(),can=head||c.own===UI.uid,m=mouSt(c),drv=D.filter(d=>d.co===c.name),row='padding:10px 0;border-bottom:1px solid var(--line)';
   V.innerHTML=`<div class="top"><div><p class="sub" style="margin:0 0 4px"><a href="#crm">Corporate CRM</a> / ${esc(c.name)}</p><h1>${esc(c.name)}</h1>
    <div class="row" style="margin-top:8px">${chip(c.type,c.type==='Associated'?'g':'o')}<span class="chip">${esc(c.sector)}</span><span class="chip">${esc(c.city)}</span>${chip(m[0],m[1])}</div></div>
-   <div>${head?`<label class="f">Assigned to<select class="inp" id="cown2" style="width:auto">${STAFF.map(x=>`<option value="${x.id}" ${c.own===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:`<span class="note">Assigned to <b>${esc(sn(c.own))}</b></span>`}</div></div>
+   <div>${head?`<label class="f">Assigned to<select class="inp" id="cown2" style="width:auto">${TPS().map(x=>`<option value="${x.id}" ${c.own===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:`<span class="note">Assigned to <b>${esc(sn(c.own))}</b></span>`}</div></div>
   ${can?'':`<p class="warn">View only: this company is assigned to ${esc(sn(c.own))}.</p>`}
   <div class="grid g2" style="margin-top:4px"><div class="grid" style="align-content:start">
    ${can?`<form class="card" id="logf"><h2>Log activity</h2><div class="fg">
@@ -603,14 +604,123 @@ function companyPage(c){const head=isHead(),can=head||c.own===UI.uid,m=mouSt(c),
     if(st==='Active'&&(!a||!b))return toast('An active MOU needs start and end dates.');if(a&&b&&b<=a)return toast('End date must be after the start date.');
     c.mou={st,start:a,end:b};toast('MOU saved.');rerender()}}
 
+/* ---------- training ---------- */
+const PSTAT=p=>p.published?'Completed':p.held===0?'Planned':p.held<p.sessions?'Ongoing':'Results pending';
+const pTone={Completed:'g',Planned:'',Ongoing:'a','Results pending':'o'};
+const attPct=(p,b)=>{if(!p.held)return null;let n=0;for(let i=0;i<p.held;i++)if(b.att[i])n++;return Math.round(n/p.held*100)};
+const pname=id=>(TR.partners.find(x=>x.id===id)||{n:'—'}).n;
+const gapOf=(s,n,t,pp=cur())=>{const k=s.sk.find(x=>x.n===n);if(!k)return'missing';const v=eff(k,pp);if(v==null)return'unverified';return v<t?v+'%':null};
+const newB=p=>({att:Array(p.sessions).fill(null),score:{},cert:''});
+function applyResult(p,s,b){const by=pname(p.pid);p.skills.forEach(n=>{const sc=b.score[n];if(sc==null)return;const k=s.sk.find(x=>x.n===n),auto=cur().skv[n]==='auto';
+    if(!k)s.sk.push({n,src:by,init:sc,ver:null});else if(auto){k.init=sc;k.src=by;k.ver=null;delete k.pend}else if(k.ver==null){k.init=sc;k.src=by}else k.pend={score:sc,src:by,date:TODAY}});
+  s.tr.push({n:p.name,by,hrs:p.sessions*p.hrs,att:attPct(p,b),cert:!!b.cert})}
+function genTraining(){
+  TR={partners:[{id:'TP0',n:'Internal Faculty',type:'Internal',ct:'T&P Office',ph:''},{id:'TP1',n:'SkillBridge',type:'External',ct:'Karan Sethi',ph:'98'+ri(10000000,99999999)},{id:'TP2',n:'IBM SkillsBuild',type:'External',ct:'Aditya Rao',ph:'98'+ri(10000000,99999999)},{id:'TP3',n:'CodeCraft Academy',type:'External',ct:'Farah Khan',ph:'98'+ri(10000000,99999999)}],progs:[]};
+  const mk=(id,name,pid,skills,courses,sessions,held,start,end,target,size,scores,sub,pub)=>{const p={id,name,pid,skills,courses,sessions,hrs:4,held,minAtt:75,target,start,end,batch:{},submitted:sub,published:pub};
+    S.filter(x=>courses.includes(x.course)&&!x.flaky&&skills.some(n=>gapOf(x,n,target))).slice(0,size).forEach(x=>{const b=newB(p);for(let i=0;i<held;i++)b.att[i]=rnd()<.87;
+      if(scores&&attPct(p,b)>=p.minAtt){skills.forEach(n=>b.score[n]=ri(52,92));b.cert=`${id}_${x.roll}.pdf`}p.batch[x.id]=b});return p};
+  const p1=mk('PG1','Full-Stack Java Bootcamp','TP1',['Java','SQL'],['B.Tech CSE','B.Tech IT','MCA'],8,8,'2026-09-01','2026-10-20',70,16,true,true,true);
+  TR.progs=[p1,mk('PG2','Python for Data Analysis','TP3',['Python','SQL'],['B.Tech CSE','B.Tech IT','MCA'],6,3,'2026-11-17','2026-12-22',65,14,false,false,false),
+    mk('PG3','Communication & Interview Readiness','TP0',['Communication','Aptitude'],Object.keys(COURSES),4,4,'2026-11-03','2026-11-24',60,20,false,false,false),
+    mk('PG4','Embedded C Crash Course','TP2',['Embedded C'],['B.Tech ECE'],5,0,'2026-12-15','2027-01-12',60,0,false,false,false)];
+  for(const [id,b] of Object.entries(p1.batch))if(attPct(p1,b)>=p1.minAtt)applyResult(p1,S.find(x=>x.id===id),b)}
+
+function training(){const PT=isPartner(),pid=who().partner,tp=!PT,tab=PT?'progs':UI.trTab;
+  const T=PT?[['progs','My programmes']]:[['progs','Programmes'],['queue','Verification queue'],['demand','Skill demand'],['partners','Partners']];
+  const progs=TR.progs.filter(p=>!PT||p.pid===pid),Q=[];S.forEach(x=>x.sk.forEach((k,i)=>{if(needsV(k)||k.pend)Q.push({s:x,k,i})}));let body='';
+  if(tab==='progs')body=`<div class="scroll"><table class="t stack"><thead><tr><th>Programme</th><th>Partner</th><th>Skills</th><th>Dates</th><th class="num">Batch</th><th>Sessions</th><th>Status</th></tr></thead><tbody>${progs.map(p=>{const st=PSTAT(p);return`<tr class="click" data-go="#prog-${p.id}"><td class="nm"><b>${esc(p.name)}</b><small>${p.courses.length>4?'All courses':p.courses.map(esc).join(' / ')}</small></td><td>${esc(pname(p.pid))}</td><td>${p.skills.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}</td><td class="note" style="white-space:nowrap">${fmtD(p.start)} – ${fmtD(p.end)}</td><td class="num">${Object.keys(p.batch).length}</td><td class="note">${p.held} of ${p.sessions} held</td><td>${chip(st,pTone[st])}</td></tr>`}).join('')||'<tr><td>No programmes assigned.</td></tr>'}</tbody></table></div>
+   ${PT?'<p class="note">You see only your own programmes, and only each student\'s name, roll number and course.</p>':`<details style="margin-top:14px"><summary>+ New programme</summary><form id="npf" class="fg" style="margin-top:10px">
+    <label class="f">Programme name<input class="inp" name="name" required></label><label class="f">Training partner<select class="inp" name="pid">${TR.partners.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}</select></label>
+    <label class="f">Sessions<input class="inp" type="number" name="sessions" min="1" max="20" value="6"></label><label class="f">Hours per session<input class="inp" type="number" name="hrs" min="1" value="4"></label>
+    <label class="f">Min. attendance %<input class="inp" type="number" name="minAtt" value="75" min="0" max="100"></label><label class="f">Target skill %<input class="inp" type="number" name="target" value="65" min="0" max="100"></label>
+    <label class="f">Start<input class="inp" type="date" name="start" value="${addD(14)}"></label><label class="f">End<input class="inp" type="date" name="end" value="${addD(56)}"></label>
+    <div style="grid-column:1/-1"><span class="note">Skills taught</span><div class="cbx">${ALLSK.map(k=>`<label><input type="checkbox" name="skills" value="${esc(k)}">${esc(k)}</label>`).join('')}</div></div>
+    <div style="grid-column:1/-1"><span class="note">For courses</span><div class="cbx">${Object.keys(COURSES).map(k=>`<label><input type="checkbox" name="courses" value="${k}">${k}</label>`).join('')}</div></div>
+    <div><button class="btn p" type="submit">Create programme</button></div></form></details>`}`;
+  if(tab==='queue'){const QF=UI.qsk,L=Q.filter(x=>QF==='All'||x.k.n===QF);
+    body=`<div class="row" style="margin-bottom:10px"><select class="inp" id="qsk" style="width:auto"><option>All</option>${[...new Set(Q.map(x=>x.k.n))].sort().map(n=>`<option ${QF===n?'selected':''}>${esc(n)}</option>`).join('')}</select><span class="note">${L.length} awaiting verification${canVerify()?'':' · view only: the Skill Verifier or T&amp;P Head approves'}</span></div>
+    <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th>Skill</th><th>Assessed by</th><th class="num">Assessed</th><th class="num">Current verified</th><th>Verify</th></tr></thead><tbody>${L.map(({s:x,k,i})=>{const a=k.pend?k.pend.score:k.init;return`<tr><td class="nm"><b>${esc(x.name)}</b><small>${x.roll} · ${esc(x.course)}</small></td><td>${esc(k.n)}${k.pend?' '+chip('re-assessed','o'):''}</td><td>${esc(k.pend?k.pend.src:k.src)}</td><td class="num">${a}%</td><td class="num">${k.ver!=null?k.ver+'%':'—'}</td><td>${canVerify()?`<div class="row" style="flex-wrap:nowrap"><input class="inp" type="number" min="0" max="100" value="${a}" data-qv="${x.id}|${i}" style="width:80px;min-height:34px;padding:4px 8px" aria-label="Verified %"><button class="btn s" data-qa="${x.id}|${i}">Approve</button></div>`:''}</td></tr>`}).join('')||'<tr><td>Queue is empty.</td></tr>'}</tbody></table></div>
+    <p class="note">The verifier can approve at the assessed score or revise it. Approved scores count for eligibility immediately.</p>`}
+  if(tab==='demand'){const need={};const add=(n,label,courses,min)=>{(need[n]=need[n]||[]).push({label,courses,min})};
+    D.forEach(d=>{if(d.stage==='open')d.skills.forEach(q=>add(q.n,d.co+' drive',d.courses,q.min))});
+    CO.forEach(c=>c.reqs.filter(r=>r.status==='Open').forEach(r=>r.skills.forEach(q=>add(q.n,c.name+' requirement',r.courses,q.min))));
+    const rows=Object.entries(need).map(([n,src])=>{const short=S.filter(x=>src.some(y=>y.courses.includes(x.course)&&gapOf(x,n,y.min))),g=x=>{const y=src.find(z=>z.courses.includes(x.course)&&gapOf(x,n,z.min));return gapOf(x,n,y.min)};
+      return{n,src,short,miss:short.filter(x=>g(x)==='missing').length,unv:short.filter(x=>g(x)==='unverified').length,run:TR.progs.filter(p=>!p.published&&p.skills.includes(n))}}).sort((a,b)=>b.short.length-a.short.length);
+    body=`<p class="note" style="margin-top:0">Skills asked for by open drives and open company requirements, and how many in-scope students fall short. Unverified students need the verification queue, not more training.</p>
+    <div class="scroll"><table class="t stack"><thead><tr><th>Skill</th><th>Needed by</th><th class="num">Students short</th><th>Why</th><th>Programmes running</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="note">${r.src.map(x=>esc(x.label)).join(', ')}</td><td class="num">${r.short.length}</td><td>${r.miss?chip(r.miss+' no skill',''):''}${r.unv?chip(r.unv+' unverified','a'):''}${r.short.length-r.miss-r.unv?chip(r.short.length-r.miss-r.unv+' below cut-off','r'):''}</td><td>${r.run.map(p=>`<a href="#prog-${p.id}">${esc(p.name)}</a>`).join(', ')||'<span class="note">None</span>'}</td><td>${r.short.length-r.unv>0?`<button class="btn s" data-plan="${esc(r.n)}">Plan programme</button>`:''}</td></tr>`).join('')||'<tr><td>No open demand.</td></tr>'}</tbody></table></div>`}
+  if(tab==='partners')body=`<div class="scroll"><table class="t stack"><thead><tr><th>Partner</th><th>Type</th><th>Contact</th><th class="num">Programmes</th><th class="num">Students trained</th><th class="num">Avg. attendance</th></tr></thead><tbody>${TR.partners.map(x=>{const ps=TR.progs.filter(p=>p.pid===x.id),bs=ps.flatMap(p=>Object.values(p.batch).map(b=>attPct(p,b)).filter(v=>v!=null));return`<tr><td><b>${esc(x.n)}</b></td><td>${chip(x.type,x.type==='Internal'?'':'o')}</td><td class="note">${esc(x.ct)}${x.ph?' · +91 '+esc(x.ph):''}</td><td class="num">${ps.length}</td><td class="num">${ps.filter(p=>p.published).reduce((n,p)=>n+Object.values(p.batch).filter(b=>attPct(p,b)>=p.minAtt).length,0)}</td><td class="num">${bs.length?Math.round(bs.reduce((a,b)=>a+b,0)/bs.length)+'%':'—'}</td></tr>`}).join('')}</tbody></table></div>
+   ${isHead()?`<details style="margin-top:14px"><summary>+ Register partner</summary><form id="tpf" class="fg" style="margin-top:10px"><label class="f">Partner name<input class="inp" name="n" required></label><label class="f">Type<select class="inp" name="type"><option>External</option><option>Internal</option></select></label><label class="f">Contact person<input class="inp" name="ct"></label><label class="f">Mobile<input class="inp" name="ph" inputmode="tel"></label><div style="align-self:end"><button class="btn p" type="submit">Register</button></div></form></details>`:''}
+   <p class="note">Partner logins see only their own programmes, and only each student's name, roll number and course. Marks, contact details and conduct stay hidden.</p>`;
+  V.innerHTML=`<div class="top"><div><h1>Training</h1><p class="sub">${PT?`Signed in as ${esc(who().n)}, ${esc(pname(pid))}.`:'Programmes, partners and skill verification. Completed training feeds student skills and drive eligibility.'}</p></div></div>
+  ${PT?'':`<div class="kpis">${[['Programmes',TR.progs.length],['Ongoing',TR.progs.filter(p=>PSTAT(p)==='Ongoing').length],['Results to publish',TR.progs.filter(p=>p.submitted&&!p.published).length],['Students in training',new Set(TR.progs.filter(p=>!p.published).flatMap(p=>Object.keys(p.batch))).size],['Verifications pending',Q.length]].map(k=>`<div class="kpi"><small>${k[0]}</small><div class="v">${k[1]}</div></div>`).join('')}</div>`}
+  <div class="card">${T.length>1?`<div class="tabs" style="margin:-8px 0 14px">${T.map(t=>`<button data-tt="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`:''}${body}</div>`;
+  const on=(sel,fn)=>V.querySelectorAll(sel).forEach(fn);
+  on('[data-tt]',b=>b.onclick=()=>{UI.trTab=b.dataset.tt;training()});
+  on('[data-go]',el=>el.onclick=()=>location.hash=el.dataset.go);
+  const qs=$('#qsk');if(qs)qs.onchange=e=>{UI.qsk=e.target.value;training()};
+  on('[data-qa]',b=>b.onclick=()=>{const[sid,i]=b.dataset.qa.split('|'),x=S.find(y=>y.id===sid),k=x.sk[+i],v=cl(+V.querySelector(`[data-qv="${sid}|${i}"]`).value||0,0,100);
+    k.ver=v;if(k.pend){k.init=k.pend.score;k.src=k.pend.src;delete k.pend}toast(`${k.n} verified at ${v}% for ${x.name}. Eligibility updated.`);rerender()});
+  on('[data-plan]',b=>b.onclick=()=>{const n=b.dataset.plan,src=[];D.forEach(d=>{if(d.stage==='open'&&d.skills.some(q=>q.n===n))src.push({c:d.courses,m:d.skills.find(q=>q.n===n).min})});CO.forEach(c=>c.reqs.filter(r=>r.status==='Open'&&r.skills.some(q=>q.n===n)).forEach(r=>src.push({c:r.courses,m:r.skills.find(q=>q.n===n).min})));
+    const id='PG'+(Math.max(...TR.progs.map(x=>+x.id.slice(2)))+1);TR.progs.push({id,name:`${n} upskilling batch`,pid:'TP0',skills:[n],courses:[...new Set(src.flatMap(x=>x.c))],sessions:6,hrs:4,held:0,minAtt:75,target:Math.max(...src.map(x=>x.m)),start:addD(14),end:addD(56),batch:{},submitted:false,published:false});save();location.hash='prog-'+id});
+  const nf=$('#npf');if(nf)nf.onsubmit=e=>{e.preventDefault();const F=new FormData(nf),sk=F.getAll('skills'),cs=F.getAll('courses');if(!sk.length||!cs.length)return toast('Pick at least one skill and one course.');if(F.get('end')<=F.get('start'))return toast('End date must be after the start date.');
+    const id='PG'+(Math.max(...TR.progs.map(x=>+x.id.slice(2)))+1);TR.progs.push({id,name:F.get('name').trim(),pid:F.get('pid'),skills:sk,courses:cs,sessions:cl(+F.get('sessions')||1,1,20),hrs:+F.get('hrs')||4,held:0,minAtt:cl(+F.get('minAtt'),0,100),target:cl(+F.get('target'),0,100),start:F.get('start'),end:F.get('end'),batch:{},submitted:false,published:false});save();location.hash='prog-'+id};
+  const pf=$('#tpf');if(pf)pf.onsubmit=e=>{e.preventDefault();const F=new FormData(pf);TR.partners.push({id:'TP'+TR.partners.length,n:F.get('n').trim(),type:F.get('type'),ct:F.get('ct').trim(),ph:F.get('ph').trim()});toast('Partner registered. A partner login can now be issued.');rerender()}}
+
+function progPage(p){const PT=isPartner(),tp=!PT,st=PSTAT(p),B=Object.keys(p.batch).map(id=>({s:S.find(x=>x.id===id),b:p.batch[id]})).filter(x=>x.s);
+  if(PT&&p.pid!==who().partner){V.innerHTML='<div class="card">This programme belongs to another partner.</div>';return}
+  const STEPS=['Batch','Attendance','Assessment','Publish'],now=p.published||p.submitted?3:p.held===0?0:p.held<p.sessions?1:2;let tab=UI.ptab[p.id]??now;if(tab>now)tab=now;
+  const ok=b=>attPct(p,b)>=p.minAtt,stu=s=>`<td class="nm"><b>${esc(s.name)}</b><small>${s.roll} · ${esc(s.course)}</small></td>`,gapC=s=>p.skills.map(n=>{const g=gapOf(s,n,p.target);return`<span class="chip ${g?'r':'g'}">${esc(n)} ${g||'ok'}</span>`}).join('');
+  let body='';
+  if(tab===0){const ed=tp&&p.held===0,cand=S.filter(x=>p.courses.includes(x.course)&&!p.batch[x.id]).map(x=>({x,gap:p.skills.some(n=>gapOf(x,n,p.target))})).sort((a,b)=>b.gap-a.gap);
+    body=`<div class="row sp"><h2>${B.length} students in batch</h2><div class="row">${ed?`<button class="btn s" id="sugg">Add students with skill gaps</button>${B.length?'<button class="btn p" id="start">Start programme · mark session 1 held</button>':''}`:''}</div></div>
+    ${ed?`<p class="note">The batch is formed by T&amp;P from skill gaps against the programme's target of ${p.target}%.</p>`:''}
+    <div class="scroll"><table class="t stack"><thead><tr><th>Student</th>${tp?'<th>Current level</th>':''}<th></th></tr></thead><tbody>${B.map(({s})=>`<tr>${stu(s)}${tp?`<td>${gapC(s)}</td>`:''}<td>${ed?`<button class="btn s" data-rm="${s.id}">Remove</button>`:''}</td></tr>`).join('')||'<tr><td>No students yet.</td></tr>'}</tbody></table></div>
+    ${ed&&cand.length?`<details style="margin-top:12px"><summary>Add individual students (${cand.length} in scope)</summary><div class="scroll"><table class="t stack"><tbody>${cand.slice(0,40).map(({x})=>`<tr>${stu(x)}<td>${gapC(x)}</td><td><button class="btn s" data-add="${x.id}">Add</button></td></tr>`).join('')}</tbody></table></div></details>`:''}`}
+  if(tab===1){const ed=!p.submitted;
+    body=`<div class="row sp"><h2>${p.held} of ${p.sessions} sessions held</h2><div class="row">${ed&&p.held<p.sessions?`<button class="btn s" id="simatt">Simulate remaining sessions</button><button class="btn p" id="nexts">Mark session ${p.held+1} held</button>`:''}</div></div>
+    <p class="note">Click a cell to switch present/absent. Completion needs at least ${p.minAtt}% attendance.</p>
+    <div class="scroll"><table class="t"><thead><tr><th>Student</th>${Array.from({length:p.sessions},(_,i)=>`<th class="num">S${i+1}</th>`).join('')}<th class="num">Attendance</th></tr></thead><tbody>${B.map(({s,b})=>{const a=attPct(p,b);return`<tr>${stu(s)}${b.att.map((v,i)=>`<td class="num">${i<p.held?`<button class="cell ${v?'S':'R'}" data-at="${s.id}|${i}" ${ed?'':'disabled'} aria-label="Session ${i+1}">${v?'P':'A'}</button>`:'<span class="note">—</span>'}</td>`).join('')}<td class="num">${a==null?'—':`<b style="color:${a<p.minAtt?'var(--r)':'inherit'}">${a}%</b>`}</td></tr>`}).join('')}</tbody></table></div>`}
+  if(tab===2){const ed=!p.submitted;
+    body=`<div class="row sp"><h2>Assessment &amp; certificates</h2><div class="row">${ed?'<button class="btn s" id="simsc">Simulate scores</button><button class="btn p" id="submit">Submit results to T&amp;P</button>':chip('Submitted'+(p.subBy?' by '+p.subBy:''),'g')}</div></div>
+    <p class="note">Score each skill out of 100. Students below ${p.minAtt}% attendance cannot complete.</p>
+    <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Attendance</th>${p.skills.map(n=>`<th>${esc(n)}</th>`).join('')}<th>Certificate</th><th>Status</th></tr></thead><tbody>${B.map(({s,b})=>{const c=ok(b);return`<tr>${stu(s)}<td class="num">${attPct(p,b)}%</td>${p.skills.map(n=>`<td><input class="inp" type="number" min="0" max="100" value="${b.score[n]??''}" data-sc="${s.id}|${esc(n)}" ${c&&ed?'':'disabled'} style="width:84px;min-height:34px;padding:4px 8px" aria-label="${esc(n)} score"></td>`).join('')}
+      <td>${b.cert?`<span class="note">${esc(b.cert)}</span> `:''}${c&&ed?`<label class="btn s" style="display:inline-flex;align-items:center">${b.cert?'Replace':'Upload'}<input type="file" accept=".pdf,image/*" data-cert="${s.id}" hidden></label>`:''}</td><td>${c?chip('Completes','g'):chip('Attendance short','r')}</td></tr>`}).join('')}</tbody></table></div>`}
+  if(tab===3){const done=B.filter(x=>ok(x.b));
+    body=p.published?`<h2>Published ${p.pubDate?'on '+fmtD(p.pubDate):''}</h2><p>${done.length} students completed and the results went into their skill records. ${B.length-done.length} did not meet the attendance requirement.</p><p class="note">Required-verification skills are waiting in the <a href="#training" id="toq">verification queue</a>.</p>`
+     :!p.submitted?`<p class="note">Waiting for the trainer to submit results.</p>`
+     :`<h2>Ready to publish</h2><p class="note">Results submitted${p.subBy?' by '+esc(p.subBy):''}. Publishing adds the scores and a training record to each student's profile.</p>
+      <div class="scroll"><table class="t stack"><thead><tr><th>Skill</th><th class="num">Students</th><th>What happens</th></tr></thead><tbody>${p.skills.map(n=>`<tr><td><b>${esc(n)}</b></td><td class="num">${done.length}</td><td>${cur().skv[n]==='auto'?chip('Counts immediately · verification not required','a'):chip('Goes to verification queue','o')}</td></tr>`).join('')}</tbody></table></div>
+      ${tp?'<div class="row" style="margin-top:14px"><button class="btn p" id="publish">Publish to student profiles</button></div>':'<p class="note">T&amp;P will publish these results.</p>'}`}
+  V.innerHTML=`<div class="top"><div><p class="sub" style="margin:0 0 4px"><a href="#training">Training</a> / ${esc(p.name)}</p><h1>${esc(p.name)}</h1>
+   <div class="row" style="margin-top:8px">${chip(st,pTone[st])}<span class="chip">${esc(pname(p.pid))}</span>${p.skills.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}<span class="chip">${fmtD(p.start)} – ${fmtD(p.end)}</span><span class="chip">${p.sessions} × ${p.hrs} hrs</span><span class="chip">Target ${p.target}%</span><span class="chip">Min. attendance ${p.minAtt}%</span></div></div></div>
+  <div class="steps">${STEPS.map((t,k)=>`<button data-pt="${k}" class="${k===tab?'on':''} ${k<now||p.published?'done':''}" ${k>now?'disabled':''}>${t}<small>${k<now||p.published?'Done':k===now?'Current step':'Locked'}</small></button>`).join('')}</div>
+  <div class="card">${body}</div>`;
+  const on=(sel,fn)=>V.querySelectorAll(sel).forEach(fn),g=id=>$(id);
+  on('[data-pt]',b=>b.onclick=()=>{UI.ptab[p.id]=+b.dataset.pt;progPage(p)});
+  on('[data-add]',b=>b.onclick=()=>{p.batch[b.dataset.add]=newB(p);rerender()});
+  on('[data-rm]',b=>b.onclick=()=>{delete p.batch[b.dataset.rm];rerender()});
+  if(g('#sugg'))g('#sugg').onclick=()=>{let n=0;S.filter(x=>p.courses.includes(x.course)&&!p.batch[x.id]&&p.skills.some(k=>gapOf(x,k,p.target))).slice(0,25).forEach(x=>{p.batch[x.id]=newB(p);n++});toast(n?`${n} students with gaps added.`:'No more students with gaps in these courses.');rerender()};
+  if(g('#start'))g('#start').onclick=()=>{B.forEach(x=>x.b.att[0]=true);p.held=1;UI.ptab[p.id]=1;toast(`${p.name} started. Session 1 marked.`);rerender()};
+  on('[data-at]',b=>b.onclick=()=>{const[sid,i]=b.dataset.at.split('|');p.batch[sid].att[+i]=!p.batch[sid].att[+i];rerender()});
+  if(g('#nexts'))g('#nexts').onclick=()=>{B.forEach(x=>x.b.att[p.held]=true);p.held++;if(p.held===p.sessions){UI.ptab[p.id]=2;toast('Last session held. Assessment is open.')}rerender()};
+  if(g('#simatt'))g('#simatt').onclick=()=>{for(;p.held<p.sessions;p.held++)B.forEach(x=>x.b.att[p.held]=Math.random()<.87);UI.ptab[p.id]=2;rerender()};
+  on('[data-sc]',inp=>inp.onchange=()=>{const[sid,n]=inp.dataset.sc.split('|');if(inp.value==='')delete p.batch[sid].score[n];else p.batch[sid].score[n]=cl(Math.round(+inp.value),0,100);save()});
+  on('[data-cert]',inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;p.batch[inp.dataset.cert].cert=f.name;rerender()});
+  if(g('#simsc'))g('#simsc').onclick=()=>{B.forEach(({s,b})=>{if(!ok(b))return;p.skills.forEach(n=>{if(b.score[n]==null)b.score[n]=50+Math.floor(Math.random()*43)});if(!b.cert)b.cert=`${p.id}_${s.roll}.pdf`});rerender()};
+  if(g('#submit'))g('#submit').onclick=()=>{const miss=B.filter(({b})=>ok(b)&&p.skills.some(n=>b.score[n]==null)).length;if(miss)return toast(`${miss} completing student${miss>1?'s are':' is'} missing a score.`);
+    p.submitted=true;p.subBy=who().n;UI.ptab[p.id]=3;toast('Results submitted to T&P for publishing.');rerender()};
+  if(g('#publish'))g('#publish').onclick=()=>{B.forEach(({s,b})=>{if(ok(b))applyResult(p,s,b)});p.published=true;p.pubDate=TODAY;toast(`Published. ${B.filter(x=>ok(x.b)).length} student profiles updated.`);rerender()};
+  if(g('#toq'))g('#toq').onclick=()=>{UI.trTab='queue'}}
+
 /* ---------- later phases ---------- */
 function phase(k){const C={crm:['Corporate CRM','Phase 2',['Company master with associated and prospective companies','HR contact database','Allocate companies to individual T&P staff','Calling and visit log with outcomes','Follow-up queue with due dates','MOU register with start/expiry and renewal alerts','Hiring requirements captured per company → pre-fill new drives','T&P Head view of each staff member\'s engagement activity'],'Company portal login — yes or no?'],
   training:['Training management','Phase 2',['Training partner registration and logins','Programme creation and batch formation from skill gaps','Batch attendance by partner or faculty','Course completion tracking','Certificate upload','Completion feeds the student\'s skill record as Level 1 — still needs verification'],'What a training partner can see about students.'],
   reports:['Reports, roles & integrations','Phase 3',['The 19 reports listed in the requirements, each with export','Permission matrix for T&P Head, staff, faculty, verifier, partner, student','Email, SMS and Google Meet integration','Student App: drive alerts, applications, CV and offer letter access','Live data from SIS, Examination, Academic, Attendance and Hostel modules'],'Final permission matrix.']}[k];
   V.innerHTML=`<div class="top"><div><h1>${C[0]}</h1><p class="sub">${C[1]} — not in this prototype yet.</p></div></div><div class="ph card"><h2>What this phase adds</h2><ul>${C[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="warn">Blocking decision: ${esc(C[3])}</p></div>`}
 
-{const w=$('#who');w.innerHTML=STAFF.map(x=>`<option value="${x.id}">${esc(x.n)} — ${x.r}</option>`).join('');w.value=UI.uid;w.onchange=()=>{UI.uid=w.value;UI.draft=null;UI.cown='All';UI.crmTab='companies';toast(`Signed in as ${who().n} (${who().r}).`);rerender()}}
-$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v5')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
+try{const j=JSON.parse(localStorage.getItem('tp-proto-v6')||'null');if(j&&j.S&&j.D&&j.CO&&j.TR){S=j.S;D=j.D;CO=j.CO;TR=j.TR;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
+{const w=$('#who');w.innerHTML=STAFF.map(x=>`<option value="${x.id}">${esc(x.n)} — ${x.r}</option>`).join('');w.value=UI.uid;w.onchange=()=>{UI.uid=w.value;UI.draft=null;UI.cown='All';UI.crmTab='companies';UI.trTab='progs';toast(`Signed in as ${who().n} (${who().r}).`);rerender()}}
+$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v6')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
 addEventListener('hashchange',route);route();
 }
 </script>
