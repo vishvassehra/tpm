@@ -154,7 +154,9 @@ function seedDrives(){return[
   {id:'D6',co:'Brightpath Analytics',role:'Data Analyst',courses:['B.Tech CSE','B.Tech IT','MCA'],skills:[{n:'Python',min:65},{n:'SQL',min:55}],match:'all',minPct:68,maxBk:0,pkg:7.2,mode:'Offline',date:'2026-12-12',rounds:['Aptitude','Technical','Managerial','HR'],t:'open'}
 ].map(d=>({...d,apps:{},stage:'open',meet:d.mode==='Online'?'https://meet.google.com/xyz-abcd-efg':''}))}
 
-const PDEF={conv:'x95',offer:'dream',basis:'total',restrictAt:2,restrictFor:3,blackAt:3,blackNJ:true,lift:{}};
+const PDEF={basis:'total',lift:{},versions:[{v:1,at:0,date:'1 Jul 2026',by:'System default',reason:'Policy at start of session',ch:[],snap:{conv:'x95',offer:'dream',dreamX:1.5,restrictAt:2,restrictFor:3,blackAt:3,blackNJ:true}}]};
+function polV(idx){let v=P.versions[0];for(const x of P.versions)if(x.at<=idx)v=x;return v}
+const pol=idx=>polV(idx).snap,cur=()=>P.versions[P.versions.length-1].snap;
 let S,D,P;
 const newApp=d=>({att:null,r:d.rounds.map(()=>'P'),ol:'',noc:false,join:'Pending'});
 function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
@@ -172,30 +174,31 @@ function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
       else{ap.noc=rnd()<.4;ap.join=rnd()<.3&&ap.ol?'Joined':'Pending'}}
   }})}
 function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate()}
-const save=()=>{try{localStorage.setItem('tp-proto-v2',JSON.stringify({S,D,P}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('tp-proto-v3',JSON.stringify({S,D,P}))}catch(e){}};
 
 /* ---------- rules ---------- */
 const cgpa=s=>s.sg.reduce((a,b)=>a+b,0)/s.sg.length;
-const pct=s=>r1(P.conv==='x95'?cgpa(s)*9.5:(cgpa(s)-.75)*10);
+const pct=(s,pp=cur())=>r1(pp.conv==='x95'?cgpa(s)*9.5:(cgpa(s)-.75)*10);
 const ver=s=>s.sk.filter(k=>k.ver!=null);
 function hist(s,upto){let ns=0,nj=0,win=null,black=false;const L=P.lift[s.id],from=(L!=null&&upto>L)?L:-1;
   for(let i=0;i<upto&&i<D.length;i++){if(i<from)continue;const ap=D[i].apps[s.id];if(!ap)continue;
-    if(ap.att===false){ns++;if(ns>=P.blackAt)black=true;else if(ns>=P.restrictAt)win=[i+1,i+P.restrictFor]}
-    if(ap.join==='Not joined'){nj++;if(P.blackNJ)black=true;else win=[i+1,i+P.restrictFor]}}
+    const q=pol(i);
+    if(ap.att===false){ns++;if(ns>=q.blackAt)black=true;else if(ns>=q.restrictAt)win=[i+1,i+q.restrictFor]}
+    if(ap.join==='Not joined'){nj++;if(q.blackNJ)black=true;else win=[i+1,i+q.restrictFor]}}
   return{ns,nj,win,black}}
 function statusAt(s,idx){const h=hist(s,idx);
   if(h.black)return{k:'Blacklisted',h};
   if(h.win&&idx>=h.win[0]&&idx<=h.win[1])return{k:'Restricted',h,left:h.win[1]-idx+1};
   if(h.ns||h.nj)return{k:'Warning',h};return{k:'Clear',h}}
 function placedBefore(s,idx){let b=0;for(let i=0;i<idx&&i<D.length;i++){const ap=D[i].apps[s.id];if(ap&&ap.ol&&ap.join!=='Not joined')b=Math.max(b,D[i].pkg)}return b}
-function elig(s,d,idx){if(!d.courses.includes(s.course))return{ok:false,out:true,R:[]};const R=[],C=[];
-  if(pct(s)<d.minPct){R.push(`Academic ${pct(s)}% < ${d.minPct}%`);C.push('Academic %')}
+function elig(s,d,idx){if(!d.courses.includes(s.course))return{ok:false,out:true,R:[]};const R=[],C=[],pp=pol(idx);
+  if(pct(s,pp)<d.minPct){R.push(`Academic ${pct(s,pp)}% < ${d.minPct}%`);C.push('Academic %')}
   if(s.bk>d.maxBk){R.push(`${s.bk} backlog${s.bk>1?'s':''} (max ${d.maxBk})`);C.push('Backlogs')}
   const fails=d.skills.map(q=>{const k=s.sk.find(x=>x.n===q.n);if(!k)return{c:'Skill missing',r:`No ${q.n} skill on record`};if(k.ver==null)return{c:'Skill unverified',r:`${q.n} awaiting verification`};if(k.ver<q.min)return{c:'Skill below cut-off',r:`${q.n} verified ${k.ver}% < ${q.min}%`};return null}).filter(Boolean);
   if(d.match==='all'?fails.length:fails.length===d.skills.length)fails.forEach(f=>{R.push(f.r);if(!C.includes(f.c))C.push(f.c)});
   const st=statusAt(s,idx);if(st.k==='Blacklisted'||st.k==='Restricted'){R.push(st.k==='Blacklisted'?'Blacklisted':`Restricted (${st.left} drive${st.left>1?'s':''} left)`);C.push('Placement policy')}
-  const pb=placedBefore(s,idx);if(pb){if(P.offer==='block'){R.push(`Already placed (${pb} LPA)`);C.push('Already placed')}
-    else if(P.offer==='dream'&&d.pkg<pb*1.5){R.push(`Placed at ${pb} LPA; dream rule needs ≥ ${r1(pb*1.5)} LPA`);C.push('Already placed')}}
+  const pb=placedBefore(s,idx);if(pb){if(pp.offer==='block'){R.push(`Already placed (${pb} LPA)`);C.push('Already placed')}
+    else if(pp.offer==='dream'&&d.pkg<pb*pp.dreamX){R.push(`Placed at ${pb} LPA; dream rule needs ≥ ${r1(pb*pp.dreamX)} LPA`);C.push('Already placed')}}
   return{ok:!R.length,R,C}}
 const IDX=d=>D.indexOf(d);
 const skLabel=d=>d.skills.map(k=>`${k.n} ≥ ${k.min}%`).join(d.match==='all'?' + ':' or ');
@@ -209,11 +212,11 @@ const chip=(t,c)=>`<span class="chip ${c??tone(t)}">${esc(t)}</span>`;
 const fmtD=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const STAGES=['open','attendance','rounds','offers','closed'],STL={open:'Applications open',attendance:'Marking attendance',rounds:'Selection rounds',offers:'Offers & joining',closed:'Closed'};
 const stTone={open:'o',attendance:'a',rounds:'a',offers:'g',closed:''};
-try{const j=JSON.parse(localStorage.getItem('tp-proto-v2')||'null');if(j&&j.S&&j.D){S=j.S;D=j.D;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
+try{const j=JSON.parse(localStorage.getItem('tp-proto-v3')||'null');if(j&&j.S&&j.D){S=j.S;D=j.D;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
 
 /* ---------- nav & routing ---------- */
-const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['compliance','Compliance'],['policies','Policies & decisions'],['h','Later phases'],['crm','Corporate CRM','Phase 2'],['training','Training','Phase 2'],['reports','Reports & roles','Phase 3']];
-let UI={dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
+const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['compliance','Compliance'],['policies','Policies'],['h','Later phases'],['crm','Corporate CRM','Phase 2'],['training','Training','Phase 2'],['reports','Reports & roles','Phase 3']];
+let UI={role:'head',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
 function route(){const h=location.hash.slice(1)||'dashboard';
   $('#nav').innerHTML=NAV.map(n=>n[0]==='h'?`<div class="navh">${n[1]}</div>`:`<a href="#${n[0]}" class="${h===n[0]||(n[0]==='drives'&&h.startsWith('drive'))?'on':''}">${n[1]}${n[2]?`<em>${n[2]}</em>`:''}</a>`).join('');
   if(h.startsWith('drive-')){const d=D.find(x=>x.id===h.slice(6));if(d)return drivePage(d)}
@@ -339,7 +342,7 @@ function drivePage(d){const i=IDX(d),si=STAGES.indexOf(d.stage),maxTab=Math.min(
   const mx=Math.max(1,fun[0][1]);let body='';
   const sRow=(s,extra)=>`<td class="nm"><b>${esc(s.name)}</b><small>${s.roll} · ${esc(s.course)}</small></td><td class="num">${pct(s)}%</td><td>${d.skills.map(q=>{const v=(s.sk.find(k=>k.n===q.n)||{}).ver;return`<span class="chip ${v==null?'':v>=q.min?'g':'r'}">${esc(q.n)} ${v??'—'}</span>`}).join('')}</td>${extra}`;
   if(tab===0){body=`<div class="row sp"><h2>${ok.length} eligible of ${inScope.length} in-scope students</h2><div class="row"><button class="btn s" id="share">Share profiles with company</button><button class="btn s" id="notE">Notify eligible students</button></div></div>
-    <p class="note">Screened live against Examination results (% via ${P.conv==='x95'?'CGPA × 9.5':'(CGPA − 0.75) × 10'}), backlog count, verified skills (${esc(skLabel(d))}), placement policy and the multiple-offer rule.</p>
+    <p class="note">Screened live against Examination results (% via ${pol(i).conv==='x95'?'CGPA × 9.5':'(CGPA − 0.75) × 10'}), backlog count, verified skills (${esc(skLabel(d))}), placement policy and the multiple-offer rule.</p>
     <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Academic</th><th>Verified skills</th><th>Status</th></tr></thead><tbody>${ok.map(x=>`<tr class="click" data-sid="${x.s.id}">${sRow(x.s,`<td>${d.apps[x.s.id]?chip('Applied','g'):chip('Eligible','')}</td>`)}</tr>`).join('')}</tbody></table></div>
     <details style="margin-top:12px"><summary>${no.length} not eligible — see why</summary><div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Academic</th><th>Verified skills</th><th>Reason</th></tr></thead><tbody>${no.map(x=>`<tr class="click" data-sid="${x.s.id}">${sRow(x.s,`<td>${x.e.R.map(r=>`<span class="chip ${/Restricted|Blacklisted/.test(r)?'r':/verification/.test(r)?'a':''}">${esc(r)}</span>`).join('')}</td>`)}</tr>`).join('')}</tbody></table></div></details>`}
   if(tab===1){const ed=d.stage==='open';const L=ed?ok.map(x=>x.s):apps.map(x=>x.s);
@@ -348,8 +351,8 @@ function drivePage(d){const i=IDX(d),si=STAGES.indexOf(d.stage),maxTab=Math.min(
     <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Academic</th><th>Verified skills</th><th>Application</th></tr></thead><tbody>${L.map(s=>`<tr>${sRow(s,`<td>${ed?`<button class="cell ${d.apps[s.id]?'S':''}" data-ap="${s.id}">${d.apps[s.id]?'✓ Applied':'Not yet'}</button>`:chip('Applied','g')}</td>`)}</tr>`).join('')}</tbody></table></div>`}
   if(tab===2){const ed=d.stage==='attendance';
     body=`<div class="row sp"><h2>${appeared.length} present · ${apps.filter(x=>x.ap.att===false).length} absent · ${apps.filter(x=>x.ap.att===null).length} unmarked</h2>${ed?'<button class="btn s" id="simT">Simulate attendance</button>':''}</div>
-    <p class="note">An absence after applying counts toward the policy: warning at 1, restriction for ${P.restrictFor} drives at ${P.restrictAt}, blacklisting at ${P.blackAt}.</p>
-    <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Academic</th><th>Verified skills</th><th>Attendance</th><th>Policy impact</th></tr></thead><tbody>${apps.map(({s,ap})=>{const prev=hist(s,i).ns;const imp=ap.att===false?(prev+1>=P.blackAt?chip('Blacklists','r'):prev+1>=P.restrictAt?chip(`Restricts ${P.restrictFor} drives`,'r'):chip('Warning','a')):(prev?`<span class="note">${prev} earlier no-show</span>`:'');
+    <p class="note">An absence after applying counts toward the policy: warning at 1, restriction for ${pol(i).restrictFor} drives at ${pol(i).restrictAt}, blacklisting at ${pol(i).blackAt} (policy v${polV(i).v}).</p>
+    <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Academic</th><th>Verified skills</th><th>Attendance</th><th>Policy impact</th></tr></thead><tbody>${apps.map(({s,ap})=>{const prev=hist(s,i).ns,q=pol(i);const imp=ap.att===false?(prev+1>=q.blackAt?chip('Blacklists','r'):prev+1>=q.restrictAt?chip(`Restricts ${q.restrictFor} drives`,'r'):chip('Warning','a')):(prev?`<span class="note">${prev} earlier no-show</span>`:'');
       return`<tr>${sRow(s,`<td><div class="seg"><button class="${ap.att===true?'on g':''}" data-at="${s.id}|1" ${ed?'':'disabled'}>Present</button><button class="${ap.att===false?'on r':''}" data-at="${s.id}|0" ${ed?'':'disabled'}>Absent</button></div></td><td>${imp}</td>`)}</tr>`}).join('')}</tbody></table></div>`}
   if(tab===3){const ed=d.stage==='rounds';
     body=`<div class="row sp"><h2>Round-wise selection</h2>${ed?'<button class="btn s" id="simR">Simulate next round</button>':''}</div>
@@ -359,13 +362,13 @@ function drivePage(d){const i=IDX(d),si=STAGES.indexOf(d.stage),maxTab=Math.min(
     <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Academic</th><th>Verified skills</th>${d.rounds.map(r=>`<th>${esc(r)}</th>`).join('')}</tr></thead><tbody>${appeared.map(({s,ap})=>`<tr>${sRow(s,d.rounds.map((r,k)=>{const open=ed&&(k===0||ap.r[k-1]==='S');const v=ap.r[k];return`<td><button class="cell ${v}" data-rc="${s.id}|${k}" ${open?'':'disabled'}>${v==='S'?'✓ Selected':v==='R'?'✕ Rejected':(k===0||ap.r[k-1]==='S')?'Pending':'—'}</button></td>`}).join(''))}</tr>`).join('')}</tbody></table></div>`}
   if(tab===4){const L=appeared.filter(x=>x.ap.r.every(y=>y==='S')),ed=d.stage==='offers';
     body=`<div class="row sp"><h2>${L.length} selected · ${L.filter(x=>x.ap.ol).length} offer letters · ${L.filter(x=>x.ap.join==='Joined').length} joined</h2></div>
-    <p class="note">Offer letters become visible to the student in the app once uploaded. Marking "Not joined" applies the ${P.blackNJ?'blacklisting':'restriction'} policy.</p>
+    <p class="note">Offer letters become visible to the student in the app once uploaded. Marking "Not joined" applies the ${pol(i).blackNJ?'blacklisting':'restriction'} policy (v${polV(i).v}).</p>
     <div class="scroll"><table class="t stack"><thead><tr><th>Student</th><th class="num">Academic</th><th>Verified skills</th><th>Offer letter</th><th>NOC</th><th>Joining</th></tr></thead><tbody>${L.map(({s,ap})=>`<tr>${sRow(s,`<td>${ap.ol?`<span class="note">${esc(ap.ol)}</span>`:''} ${ed?`<label class="btn s" style="display:inline-flex;align-items:center">${ap.ol?'Replace':'Upload'}<input type="file" accept=".pdf,image/*" data-ol="${s.id}" hidden></label>`:(ap.ol?'':chip('Missing','a'))}</td>
       <td><button class="cell ${ap.noc?'S':''}" data-noc="${s.id}" ${ed?'':'disabled'}>${ap.noc?'✓ Issued':'Not issued'}</button></td>
       <td><select class="inp" data-jn="${s.id}" style="min-height:34px;padding:4px 8px;width:auto" ${ed?'':'disabled'}>${['Pending','Joined','Not joined'].map(o=>`<option ${ap.join===o?'selected':''}>${o}</option>`).join('')}</select></td>`)}</tr>`).join('')||'<tr><td>No one has cleared all rounds yet.</td></tr>'}</tbody></table></div>`}
   const NEXT={open:['Close applications →','attendance'],attendance:['Start selection rounds →','rounds'],rounds:['Move to offers & joining →','offers'],offers:['Close drive','closed']}[d.stage];
   V.innerHTML=`<div class="top"><div><p class="sub" style="margin:0 0 4px"><a href="#drives">Placement drives</a> / ${esc(d.co)}</p><h1>${esc(d.co)} — ${esc(d.role)}</h1>
-   <div class="row" style="margin-top:8px">${chip(STL[d.stage],stTone[d.stage])}<span class="chip">${d.pkg} LPA</span><span class="chip">${d.mode}</span><span class="chip">${fmtD(d.date)}</span><span class="chip">${d.courses.map(esc).join(' / ')}</span><span class="chip">${esc(skLabel(d))} (verified)</span><span class="chip">≥ ${d.minPct}%</span><span class="chip">≤ ${d.maxBk} backlog</span></div></div>
+   <div class="row" style="margin-top:8px">${chip(STL[d.stage],stTone[d.stage])}<span class="chip">Policy v${polV(i).v}</span><span class="chip">${d.pkg} LPA</span><span class="chip">${d.mode}</span><span class="chip">${fmtD(d.date)}</span><span class="chip">${d.courses.map(esc).join(' / ')}</span><span class="chip">${esc(skLabel(d))} (verified)</span><span class="chip">≥ ${d.minPct}%</span><span class="chip">≤ ${d.maxBk} backlog</span></div></div>
    ${NEXT?`<button class="btn p" id="adv">${NEXT[0]}</button>`:''}</div>
   <div class="grid g2"><div class="card">${fun.map((r,k)=>`<div class="fun"><span>${esc(r[0])}</span><div class="bar"><i class="${k===fun.length-1?'j':''}" style="width:${r[1]/mx*100}%"></i></div><b class="num">${r[1]}</b></div>`).join('')}</div>
    <div class="card"><h3>Selection rounds</h3>${d.rounds.map((r,k)=>`<div class="row sp" style="padding:6px 0;border-bottom:1px solid var(--line)"><span>${k+1}. ${esc(r)}</span><span class="note">${appeared.filter(x=>x.ap.r[k]==='S').length} selected · ${appeared.filter(x=>x.ap.r[k]==='R').length} rejected</span></div>`).join('')}
@@ -393,7 +396,7 @@ function drivePage(d){const i=IDX(d),si=STAGES.indexOf(d.stage),maxTab=Math.min(
   on('[data-nt]',b=>b.onclick=()=>{const k=+b.dataset.nt,n=appeared.filter(x=>x.ap.r[k]==='S').length,rest=appeared.length-n;toast(`${d.rounds[k+1]} schedule sent to ${n} students selected in ${d.rounds[k]}${d.mode==='Online'&&d.meet?' with the interview link':''}. ${rest} others were not notified.`)});
   on('[data-ol]',inp=>inp.onchange=()=>{const f=inp.files[0];if(!f)return;d.apps[inp.dataset.ol].ol=f.name;toast(`Offer letter "${f.name}" attached. Student can now view it in the app.`);rerender()});
   on('[data-noc]',b=>b.onclick=()=>{const ap=d.apps[b.dataset.noc];ap.noc=!ap.noc;rerender()});
-  on('[data-jn]',sl=>sl.onchange=()=>{d.apps[sl.dataset.jn].join=sl.value;if(sl.value==='Not joined')toast(`Policy applied: ${P.blackNJ?'student blacklisted from future drives':`restricted for ${P.restrictFor} drives`}. Admin can lift it under Compliance.`);rerender()})}
+  on('[data-jn]',sl=>sl.onchange=()=>{d.apps[sl.dataset.jn].join=sl.value;if(sl.value==='Not joined')toast(`Policy v${polV(i).v} applied: ${pol(i).blackNJ?'student blacklisted from future drives':`restricted for ${pol(i).restrictFor} drives`}. Admin can lift it under Compliance.`);rerender()})}
 
 /* ---------- new drive ---------- */
 let ND={co:'Orbit Retail',role:'Graduate Engineer Trainee',courses:['B.Tech CSE','B.Tech IT','MCA'],skills:[{n:'Java',min:65},{n:'SQL',min:55}],match:'all',minPct:60,maxBk:0,pkg:5,mode:'Offline',date:'2027-01-18',rounds:'Aptitude, Technical, HR'};
@@ -445,18 +448,38 @@ function compliance(){const idx=D.length;const L=S.map(s=>{const st=statusAt(s,i
   V.querySelectorAll('[data-lift]').forEach(b=>b.onclick=()=>{const s=S.find(x=>x.id===b.dataset.lift);P.lift[s.id]=D.length;toast(`Restriction lifted for ${s.name}. Logged to T&P Head.`);rerender()})}
 
 /* ---------- policies ---------- */
-function policies(){V.innerHTML=`<div class="top"><div><h1>Policies &amp; open decisions</h1><p class="sub">Each setting below is a decision the requirements left open. Change one and every screen recalculates, so the client can see the consequence before choosing.</p></div></div>
- <div class="grid g2e"><div class="card"><h2>Try the rules</h2><div style="display:grid;gap:14px">
-  <label class="f">SGPA/CGPA to percentage<select class="inp" data-p="conv"><option value="x95" ${P.conv==='x95'?'selected':''}>CGPA × 9.5</option><option value="aicte" ${P.conv==='aicte'?'selected':''}>(CGPA − 0.75) × 10</option></select></label>
-  <label class="f">Can a placed student sit another drive?<select class="inp" data-p="offer"><option value="allow" ${P.offer==='allow'?'selected':''}>Yes, always</option><option value="dream" ${P.offer==='dream'?'selected':''}>Only if package ≥ 1.5× current offer</option><option value="block" ${P.offer==='block'?'selected':''}>No, one offer per student</option></select></label>
-  <label class="f">Placement rate is calculated on<select class="inp" data-p="basis"><option value="total" ${P.basis==='total'?'selected':''}>All final-year students</option><option value="eligible" ${P.basis==='eligible'?'selected':''}>Students eligible for at least one drive</option><option value="registered" ${P.basis==='registered'?'selected':''}>Students who applied to at least one drive</option></select></label>
-  <div class="fg"><label class="f">Restrict after no-shows<input class="inp" type="number" min="1" data-p="restrictAt" value="${P.restrictAt}"></label><label class="f">Restriction lasts (drives)<input class="inp" type="number" min="1" data-p="restrictFor" value="${P.restrictFor}"></label><label class="f">Blacklist after no-shows<input class="inp" type="number" min="1" data-p="blackAt" value="${P.blackAt}"></label></div>
-  <label class="f">Selected but did not join<select class="inp" data-p="blackNJ"><option value="1" ${P.blackNJ?'selected':''}>Blacklist</option><option value="0" ${P.blackNJ?'':'selected'}>Restrict for the set number of drives</option></select></label>
- </div></div>
- <div class="card"><h2>Still to decide</h2><table class="t dec stack"><thead><tr><th>Decision</th><th>Where it bites</th></tr></thead><tbody>
-  ${[['Skill verification levels','Who approves the verified % that gates every drive'],['Training partner access','What partner logins can see and edit'],['CV templates & approval','Whether the student must approve TPO edits'],['NOC process','Who generates, approves and issues it'],['Joining verification','Who confirms the student actually joined'],['Company portal','Whether companies log in directly'],['Communication channels','SMS gateway, email, Meet integration'],['Lifting restrictions','Who may lift and whether it needs a reason']].map(r=>`<tr><td>${r[0]}</td><td class="note">${r[1]}</td></tr>`).join('')}
- </tbody></table></div></div>`;
-  V.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;let v=el.value;if(['restrictAt','restrictFor','blackAt'].includes(k))v=Math.max(1,+v||1);if(k==='blackNJ')v=v==='1';P[k]=v;save();toast('Policy updated. Eligibility, compliance and dashboard recalculated.')})}
+const POL_F=[['conv','SGPA/CGPA to percentage','sel',[['x95','CGPA × 9.5'],['aicte','(CGPA − 0.75) × 10']]],
+ ['offer','Can a placed student sit another drive?','sel',[['allow','Yes, always'],['dream','Only for a higher (dream) package'],['block','No, one offer per student']]],
+ ['dreamX','Dream package must be at least (× current offer)','num'],
+ ['restrictAt','Restrict after no-shows','num'],['restrictFor','Restriction lasts (drives)','num'],['blackAt','Blacklist after no-shows','num'],
+ ['blackNJ','Selected but did not join','sel',[['1','Blacklist'],['0','Restrict for the set number of drives']]]];
+const BASES=[['total','All final-year students'],['eligible','Students eligible for at least one drive'],['registered','Students who applied to at least one drive']];
+const fmtV=(k,v)=>{const f=POL_F.find(x=>x[0]===k);if(k==='blackNJ')v=v?'1':'0';if(f[2]==='sel')return(f[3].find(o=>o[0]===String(v))||[0,v])[1];return k==='dreamX'?v+'×':String(v)};
+function policies(){const cv=P.versions[P.versions.length-1],head=UI.role==='head';if(!UI.draft)UI.draft={...cv.snap};const dr=UI.draft;
+  const diff=Object.keys(dr).filter(k=>dr[k]!==cv.snap[k]);
+  V.innerHTML=`<div class="top"><div><h1>Placement policies</h1><p class="sub">Each saved change becomes a new version. It applies to drives created after it; earlier drives keep the rules they ran under.</p></div>
+   <div class="row"><span class="note">Acting as</span><div class="seg"><button class="${head?'on g':''}" data-role="head">T&amp;P Head</button><button class="${head?'':'on g'}" data-role="staff">T&amp;P Staff</button></div></div></div>
+  <div class="grid g2e"><div class="card"><div class="row sp"><h2>Current policy · v${cv.v}</h2>${head?'':chip('View only','')}</div><div style="display:grid;gap:14px">
+   ${POL_F.map(([k,l,t,o])=>{const v=k==='blackNJ'?(dr[k]?'1':'0'):String(dr[k]),ch=dr[k]!==cv.snap[k],dis=!head||(k==='dreamX'&&dr.offer!=='dream');
+     return`<label class="f">${l}${ch?' '+chip('changed','o'):''}${t==='sel'?`<select class="inp" data-p="${k}" ${dis?'disabled':''}>${o.map(x=>`<option value="${x[0]}" ${x[0]===v?'selected':''}>${x[1]}</option>`).join('')}</select>`:`<input class="inp" type="number" min="1" step="${k==='dreamX'?'0.1':'1'}" data-p="${k}" value="${v}" ${dis?'disabled':''}>`}</label>`}).join('')}
+   ${head?`<label class="f">Reason for change<input class="inp" id="preason" placeholder="e.g. Approved in T&amp;P committee meeting" value="${esc(UI.preason)}"></label>
+   <p class="note">${diff.length?`${diff.length} change${diff.length>1?'s':''}. Saving creates v${cv.v+1}, effective from drive #${D.length+1}. The ${D.length} existing drives keep their version.`:'No changes yet.'}</p>
+   <div class="row"><button class="btn p" id="psave" ${diff.length?'':'disabled'}>Save as v${cv.v+1}</button><button class="btn" id="pdisc" ${diff.length?'':'disabled'}>Discard</button></div>`:'<p class="note">Only the T&amp;P Head or Admin can change placement policy.</p>'}
+  </div></div>
+  <div class="grid" style="align-content:start"><div class="card"><h2>Reporting</h2><label class="f">Placement rate is calculated on<select class="inp" id="pbasis" ${head?'':'disabled'}>${BASES.map(o=>`<option value="${o[0]}" ${P.basis===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><p class="note">Changes how the rate is reported, not who is eligible, so it applies immediately.</p></div>
+  <div class="card"><h2>Version history</h2><div class="scroll"><table class="t stack"><thead><tr><th>Version</th><th>Effective from</th><th>Changed by</th><th>Changes</th></tr></thead><tbody>
+   ${P.versions.slice().reverse().map(x=>`<tr><td><b>v${x.v}</b> ${x===cv?chip('current','g'):''}</td><td style="white-space:nowrap">${x.at?`Drive #${x.at+1}`:'Start of session'}<br><span class="note">${esc(x.date)}</span></td><td>${esc(x.by)}<br><span class="note">${esc(x.reason)}</span></td><td>${x.ch.length?x.ch.map(c=>`<div class="note">${esc(c)}</div>`).join(''):'<span class="note">Initial policy</span>'}</td></tr>`).join('')}
+  </tbody></table></div></div></div></div>`;
+  V.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{UI.role=b.dataset.role;policies()});
+  V.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;let v=el.value;if(['restrictAt','restrictFor','blackAt'].includes(k))v=Math.max(1,Math.round(+v)||1);if(k==='dreamX')v=Math.max(1.1,r1(+v)||1.5);if(k==='blackNJ')v=v==='1';dr[k]=v;policies()});
+  const rs=$('#preason');if(rs)rs.oninput=e=>UI.preason=e.target.value;
+  const sv=$('#psave');if(sv)sv.onclick=()=>{const why=UI.preason.trim();if(!why){toast('Add a reason before saving.');$('#preason').focus();return}
+    if(dr.blackAt<=dr.restrictAt)return toast('Blacklisting must need more no-shows than restriction.');
+    const ch=diff.map(k=>`${POL_F.find(f=>f[0]===k)[1]}: ${fmtV(k,cv.snap[k])} → ${fmtV(k,dr[k])}`);
+    P.versions.push({v:cv.v+1,at:D.length,date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),by:'T&P Head',reason:why,ch,snap:{...dr}});
+    UI.draft=null;UI.preason='';save();toast(`Policy v${cv.v+1} saved. Applies from drive #${D.length+1}.`);policies()};
+  const ds=$('#pdisc');if(ds)ds.onclick=()=>{UI.draft=null;policies()};
+  $('#pbasis').onchange=e=>{P.basis=e.target.value;save();toast('Placement-rate basis updated.')}}
 
 /* ---------- later phases ---------- */
 function phase(k){const C={crm:['Corporate CRM','Phase 2',['Company master with associated and prospective companies','HR contact database','Allocate companies to individual T&P staff','Calling and visit log with outcomes','Follow-up queue with due dates','MOU register with start/expiry and renewal alerts','Hiring requirements captured per company → pre-fill new drives','T&P Head view of each staff member\'s engagement activity'],'Company portal login — yes or no?'],
@@ -464,7 +487,7 @@ function phase(k){const C={crm:['Corporate CRM','Phase 2',['Company master with 
   reports:['Reports, roles & integrations','Phase 3',['The 19 reports listed in the requirements, each with export','Permission matrix for T&P Head, staff, faculty, verifier, partner, student','Email, SMS and Google Meet integration','Student App: drive alerts, applications, CV and offer letter access','Live data from SIS, Examination, Academic, Attendance and Hostel modules'],'Final permission matrix.']}[k];
   V.innerHTML=`<div class="top"><div><h1>${C[0]}</h1><p class="sub">${C[1]} — not in this prototype yet.</p></div></div><div class="ph card"><h2>What this phase adds</h2><ul>${C[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="warn">Blocking decision: ${esc(C[3])}</p></div>`}
 
-$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v2')}catch(e){}fresh();UI.tab={};closeS();toast('Demo data reset.');route()};
+$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v3')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
 addEventListener('hashchange',route);route();
 }
 </script>
