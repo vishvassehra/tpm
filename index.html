@@ -94,7 +94,7 @@ label.f{display:block;font-size:13px;color:var(--mut);font-weight:600}label.f .i
 details summary{cursor:pointer;font-weight:600;padding:6px 0}
 .dec td:first-child{font-weight:600}
 @media(max-width:1000px){.g2,.g2e{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:sticky;height:auto;padding:10px;z-index:10;border-right:0;border-bottom:1px solid var(--line)}.logo{padding:0 4px 8px}.nav{flex-direction:row;overflow-x:auto}.nav a{flex:none}.navh,.sidefoot{display:none}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:sticky;height:auto;padding:10px;z-index:10;border-right:0;border-bottom:1px solid var(--line)}.logo{padding:0 4px 8px}.nav{flex-direction:row;overflow-x:auto}.nav a{flex:none}.navh,.sidefoot{display:none}.who{padding:0 4px 8px!important;max-width:320px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}.fun{grid-template-columns:minmax(0,110px) minmax(0,1fr) 44px}}
 @media(prefers-reduced-motion:reduce){.drawer,.toast{transition:none}}
 </style>
@@ -103,7 +103,8 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0}
 <body>
 <div class="app">
   <aside class="side">
-    <div class="logo"><b>OD</b><span>Training &amp; Placement<small>Okie Dokie ERP · Phase 1 prototype</small></span></div>
+    <div class="logo"><b>OD</b><span>Training &amp; Placement<small>Okie Dokie ERP · prototype</small></span></div>
+    <label class="f who" style="padding:0 8px 14px">Signed in as (demo)<select class="inp" id="who"></select></label>
     <nav class="nav" id="nav"></nav>
     <div class="sidefoot"><b style="color:var(--ink)">Sample data only.</b> 100 final-year students across 7 courses, 6 drives. Changes stay in this browser. <button class="btn s" id="reset" style="margin-top:8px">Reset demo data</button></div>
   </aside>
@@ -157,7 +158,33 @@ function seedDrives(){return[
 const PDEF={basis:'total',lift:{},versions:[{v:1,at:0,date:'1 Jul 2026',by:'System default',reason:'Policy at start of session',ch:[],snap:{conv:'x95',offer:'dream',dreamX:1.5,restrictAt:2,restrictFor:3,blackAt:3,blackNJ:true}}]};
 function polV(idx){let v=P.versions[0];for(const x of P.versions)if(x.at<=idx)v=x;return v}
 const pol=idx=>polV(idx).snap,cur=()=>P.versions[P.versions.length-1].snap;
-let S,D,P;
+const TODAY='2026-12-01',DAY=864e5,T0=Date.parse(TODAY+'T00:00Z');
+const addD=n=>new Date(T0+n*DAY).toISOString().slice(0,10),daysTo=iso=>Math.round((Date.parse(iso+'T00:00Z')-T0)/DAY);
+const STAFF=[{id:'U1',n:'Neha Kapoor',r:'T&P Head',head:true},{id:'U2',n:'Amit Rana',r:'T&P Staff'},{id:'U3',n:'Sonal Mehta',r:'T&P Staff'},{id:'U4',n:'Rohit Bhardwaj',r:'T&P Staff'}];
+const ALLSK=[...new Set(Object.values(COURSES).flatMap(c=>c[1]))].sort();
+const SECT={'ABC Technologies':'IT services','Medivance Pharma':'Pharmaceuticals','Finlytic Capital':'Financial services','Kestrel Systems':'Embedded & electronics','Nexora Software':'Product software','Brightpath Analytics':'Analytics','Orbit Retail':'Retail','Lumen Health':'Healthcare','Quanta Infra':'Infrastructure','Vertex Motors':'Automotive','Cloudnine Hospitals':'Healthcare','Sparrow Fintech':'Fintech'};
+const CITY=['Noida','Gurugram','Bengaluru','Pune','Hyderabad','Chandigarh','Mumbai'];
+const HRN=['Ritu Malhotra','Sameer Khanna','Anjali Desai','Vikram Sood','Pallavi Nair','Manish Oberoi','Shruti Kaul','Arvind Menon','Kritika Bose','Nitin Ahuja','Megha Joshi','Rajat Dutta'];
+const DES=['HR Manager','Talent Acquisition Lead','Campus Relations Manager','HR Business Partner','Recruitment Specialist'];
+const OUT={Call:['Interested, asked for student data','Asked to call back next week','Confirmed campus drive interest','Requirement shared on call','No response'],Visit:['Met HR head at their office','Presented institute profile','Discussed MOU renewal'],Email:['Sent institute brochure','Shared eligible student list','Sent MOU draft'],Meeting:['Finalised drive date','Agreed hiring numbers',"Reviewed last year's results"]};
+function genCRM(){const names=[...COMPANIES,'Vertex Motors','Cloudnine Hospitals','Sparrow Fintech'];
+  const MOU={'ABC Technologies':['Active','2025-01-16','2027-01-15'],'Medivance Pharma':['Active','2026-03-01','2028-02-29'],'Finlytic Capital':['Active','2024-11-01','2026-10-31'],'Kestrel Systems':['Active','2025-12-20','2026-12-19'],'Nexora Software':['Active','2026-06-01','2027-05-31'],'Brightpath Analytics':['Active','2026-08-01','2027-07-31'],'Orbit Retail':['In negotiation','',''],'Lumen Health':['Active','2025-02-10','2027-02-09'],'Quanta Infra':['None','',''],'Vertex Motors':['None','',''],'Cloudnine Hospitals':['In negotiation','',''],'Sparrow Fintech':['None','','']};
+  const REQ={'Orbit Retail':{role:'Graduate Engineer Trainee',courses:['B.Tech CSE','B.Tech IT','MCA'],skills:[{n:'Java',min:65},{n:'SQL',min:55}],match:'all',pkg:5,count:8,month:'2027-01-18'},
+   'Lumen Health':{role:'Medical Representative',courses:['B.Pharm'],skills:[{n:'Communication',min:60}],match:'all',pkg:3.8,count:6,month:'2027-01-25'},
+   'Quanta Infra':{role:'IT Support Trainee',courses:['BCA','B.Tech IT'],skills:[{n:'SQL',min:50},{n:'Communication',min:55}],match:'all',pkg:3.6,count:5,month:'2027-02-05'},
+   'Vertex Motors':{role:'Embedded Software Trainee',courses:['B.Tech ECE'],skills:[{n:'Embedded C',min:60}],match:'all',pkg:5.2,count:4,month:'2027-02-15'},
+   'Sparrow Fintech':{role:'Business Development Associate',courses:['MBA','BCA'],skills:[{n:'Sales',min:55},{n:'Communication',min:60}],match:'any',pkg:4.2,count:6,month:'2027-02-20'}};
+  return names.map((n,i)=>{const id='C'+(i+1),own=i===0||i===5?'U1':STAFF[1+i%3].id;
+    const cts=(i%3===0?[0,1]:[0]).map(k=>{const nm=HRN[(i*2+k)%HRN.length];return{n:nm,des:DES[(i+k)%DES.length],ph:'98'+ri(10000000,99999999),em:nm.split(' ')[0].toLowerCase()+'@'+n.split(' ')[0].toLowerCase()+'.com',pr:k===0}});
+    const acts=[];for(let k=0,na=ri(2,5);k<na;k++){const t=pick(['Call','Call','Email','Visit','Meeting']);acts.push({id:id+'A'+k,date:addD(-ri(2,90)),t,by:own,ct:cts[0].n,out:pick(OUT[t])})}
+    acts.sort((a,b)=>b.date.localeCompare(a.date));
+    const fus=[{id:id+'F1',due:addD(ri(-6,12)),task:pick(['Confirm drive date','Share eligible student list','Send MOU renewal draft','Follow up on hiring numbers','Request JD for next drive']),by:own,done:false}];
+    if(rnd()<.4)fus.push({id:id+'F2',due:addD(-ri(5,20)),task:'Send thank-you note after visit',by:own,done:true});
+    const m=MOU[n],reqs=D.filter(d=>d.co===n).map((d,k)=>({id:id+'R'+k,role:d.role,courses:d.courses,skills:d.skills,match:d.match,pkg:d.pkg,count:ri(5,20),month:d.date,status:'Drive created',drive:d.id}));
+    if(REQ[n])reqs.push({id:id+'R9',...REQ[n],status:'Open'});
+    return{id,name:n,sector:SECT[n],city:CITY[i%CITY.length],type:i<9?'Associated':'Prospective',own,cts,mou:{st:m[0],start:m[1],end:m[2]},reqs,acts,fus}})}
+const who=()=>STAFF.find(x=>x.id===UI.uid),isHead=()=>who().head,sn=id=>(STAFF.find(x=>x.id===id)||{n:'—'}).n;
+let S,D,P,CO;
 const newApp=d=>({att:null,r:d.rounds.map(()=>'P'),ol:'',noc:false,join:'Pending'});
 function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
   for(const s of S.filter(s=>elig(s,d,i).ok)){
@@ -173,8 +200,8 @@ function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
       if(t==='closed'){ap.noc=!!ap.ol&&rnd()<.95;ap.join=!ap.ol?'Pending':(rnd()<.86?'Joined':'Not joined')}
       else{ap.noc=rnd()<.4;ap.join=rnd()<.3&&ap.ol?'Joined':'Pending'}}
   }})}
-function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate()}
-const save=()=>{try{localStorage.setItem('tp-proto-v3',JSON.stringify({S,D,P}))}catch(e){}};
+function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate();CO=genCRM()}
+const save=()=>{try{localStorage.setItem('tp-proto-v4',JSON.stringify({S,D,P,CO}))}catch(e){}};
 
 /* ---------- rules ---------- */
 const cgpa=s=>s.sg.reduce((a,b)=>a+b,0)/s.sg.length;
@@ -212,15 +239,16 @@ const chip=(t,c)=>`<span class="chip ${c??tone(t)}">${esc(t)}</span>`;
 const fmtD=d=>new Date(d+'T00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
 const STAGES=['open','attendance','rounds','offers','closed'],STL={open:'Applications open',attendance:'Marking attendance',rounds:'Selection rounds',offers:'Offers & joining',closed:'Closed'};
 const stTone={open:'o',attendance:'a',rounds:'a',offers:'g',closed:''};
-try{const j=JSON.parse(localStorage.getItem('tp-proto-v3')||'null');if(j&&j.S&&j.D){S=j.S;D=j.D;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
+try{const j=JSON.parse(localStorage.getItem('tp-proto-v4')||'null');if(j&&j.S&&j.D&&j.CO){S=j.S;D=j.D;CO=j.CO;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
 
 /* ---------- nav & routing ---------- */
-const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['compliance','Compliance'],['policies','Policies'],['h','Later phases'],['crm','Corporate CRM','Phase 2'],['training','Training','Phase 2'],['reports','Reports & roles','Phase 3']];
-let UI={role:'head',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
+const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['crm','Corporate CRM'],['compliance','Compliance'],['policies','Policies'],['h','Later phases'],['training','Training','Phase 2'],['reports','Reports & roles','Phase 3']];
+let UI={uid:'U1',crmTab:'companies',cq:'',cown:'All',ctype:'All',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
 function route(){const h=location.hash.slice(1)||'dashboard';
-  $('#nav').innerHTML=NAV.map(n=>n[0]==='h'?`<div class="navh">${n[1]}</div>`:`<a href="#${n[0]}" class="${h===n[0]||(n[0]==='drives'&&h.startsWith('drive'))?'on':''}">${n[1]}${n[2]?`<em>${n[2]}</em>`:''}</a>`).join('');
+  $('#nav').innerHTML=NAV.map(n=>n[0]==='h'?`<div class="navh">${n[1]}</div>`:`<a href="#${n[0]}" class="${h===n[0]||(n[0]==='drives'&&h.startsWith('drive'))||(n[0]==='crm'&&h.startsWith('company-'))?'on':''}">${n[1]}${n[2]?`<em>${n[2]}</em>`:''}</a>`).join('');
+  if(h.startsWith('company-')){const c=CO.find(x=>x.id===h.slice(8));if(c)return companyPage(c)}
   if(h.startsWith('drive-')){const d=D.find(x=>x.id===h.slice(6));if(d)return drivePage(d)}
-  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm:()=>phase('crm'),training:()=>phase('training'),reports:()=>phase('reports')}[h]||dashboard)();
+  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm,training:()=>phase('training'),reports:()=>phase('reports')}[h]||dashboard)();
   window.scrollTo(0,0)}
 function rerender(){save();const y=scrollY;route();scrollTo(0,y);if(UI.sid)drawer()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
@@ -248,6 +276,7 @@ function dashboard(){const X=UI.dept==='All'?S:S.filter(s=>s.dept===UI.dept);con
    ${[['Final-year students',m.n,UI.dept==='All'?'all departments':UI.dept],['Eligible for ≥1 drive',m.eany,'from verified data'],['Placement drives',D.length,D.filter(d=>d.stage!=='closed').length+' active'],['Students selected',m.sel,'cleared all rounds'],['Offer letters',m.ol,'uploaded'],['NOCs issued',m.noc,''],['Joined',m.jn,'confirmed'],['Restricted / blacklisted',m.bad,'by policy']].map(k=>`<div class="kpi"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')}
    <div class="kpi hl"><small>Placement rate</small><div class="v">${m.rate}%</div><div class="d">${m.ol} offers ${BL[P.basis]} (${m.base}) · <a href="#policies">change basis</a></div></div>
   </div>
+  <div class="kpis">${(()=>{const F=CO.flatMap(c=>c.fus.filter(f=>!f.done));return[['Registered companies',CO.length,CO.filter(c=>c.type==='Prospective').length+' prospective'],['Active MOUs',CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length,CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0&&daysTo(c.mou.end)<=60).length+' expiring in 60 days'],['Open hiring requirements',CO.reduce((n,c)=>n+c.reqs.filter(r=>r.status==='Open').length,0),'no drive yet'],['Follow-ups overdue',F.filter(f=>daysTo(f.due)<0).length,F.length+' open in total']].map(k=>`<div class="kpi" data-go="#crm" style="cursor:pointer"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')})()}</div>
   <div class="grid g2"><div class="card"><div class="row sp"><h2>Placement funnel, all drives</h2><span class="note">counts are student × drive</span></div>
     ${fr.map((r,i)=>`<div class="fun"><span>${r[0]}</span><div class="bar"><i class="${i===7?'j':''}" style="width:${r[1]/mx*100}%"></i></div><b class="num">${r[1]}</b></div>`).join('')}</div>
    <div class="card"><h2>Needs attention</h2>${att.map(a=>`<div class="att" data-go="${a[2]}"><b class="num">${a[0]}</b><span>${a[1]}</span></div>`).join('')}</div></div>
@@ -401,9 +430,9 @@ function drivePage(d){const i=IDX(d),si=STAGES.indexOf(d.stage),maxTab=Math.min(
 /* ---------- new drive ---------- */
 let ND={co:'Orbit Retail',role:'Graduate Engineer Trainee',courses:['B.Tech CSE','B.Tech IT','MCA'],skills:[{n:'Java',min:65},{n:'SQL',min:55}],match:'all',minPct:60,maxBk:0,pkg:5,mode:'Offline',date:'2027-01-18',rounds:'Aptitude, Technical, HR'};
 function newDrive(){const skills=[...new Set(Object.values(COURSES).flatMap(c=>c[1]))].sort();
-  V.innerHTML=`<div class="top"><div><p class="sub" style="margin:0 0 4px"><a href="#drives">Placement drives</a> / New</p><h1>Create a placement drive</h1><p class="sub">Set the company's criteria. Eligible students are found as you type.</p></div></div>
+  V.innerHTML=`<div class="top"><div><p class="sub" style="margin:0 0 4px"><a href="#drives">Placement drives</a> / New</p><h1>Create a placement drive</h1><p class="sub">${ND.src?'Pre-filled from the company\'s hiring requirement. ':''}Set the company's criteria. Eligible students are found as you type.</p></div></div>
   <div class="grid g2"><form class="card" id="nf"><div class="fg">
-   <label class="f">Company<select class="inp" name="co">${COMPANIES.map(c=>`<option ${ND.co===c?'selected':''}>${c}</option>`).join('')}</select></label>
+   <label class="f">Company<select class="inp" name="co">${CO.map(x=>x.name).map(c=>`<option ${ND.co===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
    <label class="f">Job profile<input class="inp" name="role" value="${esc(ND.role)}" required></label>
    <label class="f">Package (LPA)<input class="inp" name="pkg" type="number" step="0.1" value="${ND.pkg}"></label>
    <label class="f">Drive date<input class="inp" name="date" type="date" value="${ND.date}"></label>
@@ -419,7 +448,7 @@ function newDrive(){const skills=[...new Set(Object.values(COURSES).flatMap(c=>c
   <div class="card" id="prev"></div></div>`;
   const f=$('#nf');const mins=()=>{const m={};ND.skills.forEach(k=>m[k.n]=k.min);f.querySelectorAll('[data-min]').forEach(i=>m[i.dataset.min]=+i.value);return m};
   const drawMin=()=>{$('#skmin').innerHTML=ND.skills.length?ND.skills.map(k=>`<label class="f">${esc(k.n)} — min. verified %<input class="inp" type="number" min="0" max="100" data-min="${esc(k.n)}" value="${k.min}"></label>`).join(''):'<p class="note">Pick at least one skill.</p>'};
-  const read=()=>{const F=new FormData(f),m=mins();ND={co:F.get('co'),role:F.get('role'),pkg:+F.get('pkg'),date:F.get('date'),mode:F.get('mode'),skills:F.getAll('skills').map(n=>({n,min:m[n]??60})),match:F.get('match'),minPct:+F.get('minPct'),maxBk:+F.get('maxBk'),rounds:F.get('rounds'),courses:F.getAll('courses')}};
+  const read=()=>{const F=new FormData(f),m=mins();ND={src:ND.src,co:F.get('co'),role:F.get('role'),pkg:+F.get('pkg'),date:F.get('date'),mode:F.get('mode'),skills:F.getAll('skills').map(n=>({n,min:m[n]??60})),match:F.get('match'),minPct:+F.get('minPct'),maxBk:+F.get('maxBk'),rounds:F.get('rounds'),courses:F.getAll('courses')}};
   const pv=()=>{read();const d={...ND,rounds:ND.rounds.split(',').map(x=>x.trim()).filter(Boolean)};const idx=D.length,sc=S.filter(s=>d.courses.includes(s.course)),R=sc.map(s=>elig(s,d,idx));const ok=R.filter(r=>r.ok).length,cnt={};
     R.forEach(r=>(r.C||[]).forEach(c=>cnt[c]=(cnt[c]||0)+1));
     $('#prev').innerHTML=`<h2>Live eligibility</h2><div class="mini"><div><small>In-scope students</small><b>${sc.length}</b></div><div style="background:var(--orS)"><small>Eligible now</small><b style="color:var(--orT)">${ok}</b></div></div>
@@ -430,6 +459,7 @@ function newDrive(){const skills=[...new Set(Object.values(COURSES).flatMap(c=>c
   f.onsubmit=e=>{e.preventDefault();read();if(!ND.courses.length)return toast('Pick at least one eligible course.');if(!ND.skills.length)return toast('Pick at least one required skill.');
     const id='D'+(Math.max(...D.map(x=>+x.id.slice(1)))+1);const r=ND.rounds.split(',').map(x=>x.trim()).filter(Boolean);
     D.push({id,co:ND.co,role:ND.role,courses:ND.courses,skills:ND.skills,match:ND.match,minPct:ND.minPct,maxBk:ND.maxBk,pkg:ND.pkg,mode:ND.mode,date:ND.date,rounds:r.length?r:['Interview'],apps:{},stage:'open',meet:ND.mode==='Online'?'https://meet.google.com/new-link':''});
+    const cc=CO.find(x=>x.name===ND.co);if(cc){const rq=ND.src&&ND.src.cid===cc.id&&cc.reqs.find(x=>x.id===ND.src.rid);if(rq){rq.status='Drive created';rq.drive=id}else cc.reqs.push({id:cc.id+'R'+Date.now(),role:ND.role,courses:ND.courses,skills:ND.skills,match:ND.match,pkg:ND.pkg,count:0,month:ND.date,status:'Drive created',drive:id});cc.acts.unshift({id:cc.id+'A'+Date.now(),date:TODAY,t:'Meeting',by:UI.uid,ct:(cc.cts[0]||{}).n||'',out:`Drive scheduled for ${fmtD(ND.date)}: ${ND.role}`})}ND.src=null;
     save();toast(`Drive created for ${ND.co}. Eligible list generated.`);location.hash='drive-'+id}}
 
 /* ---------- compliance ---------- */
@@ -455,31 +485,115 @@ const POL_F=[['conv','SGPA/CGPA to percentage','sel',[['x95','CGPA × 9.5'],['ai
  ['blackNJ','Selected but did not join','sel',[['1','Blacklist'],['0','Restrict for the set number of drives']]]];
 const BASES=[['total','All final-year students'],['eligible','Students eligible for at least one drive'],['registered','Students who applied to at least one drive']];
 const fmtV=(k,v)=>{const f=POL_F.find(x=>x[0]===k);if(k==='blackNJ')v=v?'1':'0';if(f[2]==='sel')return(f[3].find(o=>o[0]===String(v))||[0,v])[1];return k==='dreamX'?v+'×':String(v)};
-function policies(){const cv=P.versions[P.versions.length-1],head=UI.role==='head';if(!UI.draft)UI.draft={...cv.snap};const dr=UI.draft;
+function policies(){const cv=P.versions[P.versions.length-1],head=isHead();if(!UI.draft)UI.draft={...cv.snap};const dr=UI.draft;
   const diff=Object.keys(dr).filter(k=>dr[k]!==cv.snap[k]);
-  V.innerHTML=`<div class="top"><div><h1>Placement policies</h1><p class="sub">Each saved change becomes a new version. It applies to drives created after it; earlier drives keep the rules they ran under.</p></div>
-   <div class="row"><span class="note">Acting as</span><div class="seg"><button class="${head?'on g':''}" data-role="head">T&amp;P Head</button><button class="${head?'':'on g'}" data-role="staff">T&amp;P Staff</button></div></div></div>
+  V.innerHTML=`<div class="top"><div><h1>Placement policies</h1><p class="sub">Each saved change becomes a new version. It applies to drives created after it; earlier drives keep the rules they ran under.</p></div></div>
   <div class="grid g2e"><div class="card"><div class="row sp"><h2>Current policy · v${cv.v}</h2>${head?'':chip('View only','')}</div><div style="display:grid;gap:14px">
    ${POL_F.map(([k,l,t,o])=>{const v=k==='blackNJ'?(dr[k]?'1':'0'):String(dr[k]),ch=dr[k]!==cv.snap[k],dis=!head||(k==='dreamX'&&dr.offer!=='dream');
      return`<label class="f">${l}${ch?' '+chip('changed','o'):''}${t==='sel'?`<select class="inp" data-p="${k}" ${dis?'disabled':''}>${o.map(x=>`<option value="${x[0]}" ${x[0]===v?'selected':''}>${x[1]}</option>`).join('')}</select>`:`<input class="inp" type="number" min="1" step="${k==='dreamX'?'0.1':'1'}" data-p="${k}" value="${v}" ${dis?'disabled':''}>`}</label>`}).join('')}
    ${head?`<label class="f">Reason for change<input class="inp" id="preason" placeholder="e.g. Approved in T&amp;P committee meeting" value="${esc(UI.preason)}"></label>
    <p class="note">${diff.length?`${diff.length} change${diff.length>1?'s':''}. Saving creates v${cv.v+1}, effective from drive #${D.length+1}. The ${D.length} existing drives keep their version.`:'No changes yet.'}</p>
-   <div class="row"><button class="btn p" id="psave" ${diff.length?'':'disabled'}>Save as v${cv.v+1}</button><button class="btn" id="pdisc" ${diff.length?'':'disabled'}>Discard</button></div>`:'<p class="note">Only the T&amp;P Head or Admin can change placement policy.</p>'}
+   <div class="row"><button class="btn p" id="psave" ${diff.length?'':'disabled'}>Save as v${cv.v+1}</button><button class="btn" id="pdisc" ${diff.length?'':'disabled'}>Discard</button></div>`:`<p class="note">Signed in as ${esc(who().n)} (T&amp;P Staff): view only. Only the T&amp;P Head or Admin can change placement policy.</p>`}
   </div></div>
   <div class="grid" style="align-content:start"><div class="card"><h2>Reporting</h2><label class="f">Placement rate is calculated on<select class="inp" id="pbasis" ${head?'':'disabled'}>${BASES.map(o=>`<option value="${o[0]}" ${P.basis===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></label><p class="note">Changes how the rate is reported, not who is eligible, so it applies immediately.</p></div>
   <div class="card"><h2>Version history</h2><div class="scroll"><table class="t stack"><thead><tr><th>Version</th><th>Effective from</th><th>Changed by</th><th>Changes</th></tr></thead><tbody>
    ${P.versions.slice().reverse().map(x=>`<tr><td><b>v${x.v}</b> ${x===cv?chip('current','g'):''}</td><td style="white-space:nowrap">${x.at?`Drive #${x.at+1}`:'Start of session'}<br><span class="note">${esc(x.date)}</span></td><td>${esc(x.by)}<br><span class="note">${esc(x.reason)}</span></td><td>${x.ch.length?x.ch.map(c=>`<div class="note">${esc(c)}</div>`).join(''):'<span class="note">Initial policy</span>'}</td></tr>`).join('')}
   </tbody></table></div></div></div></div>`;
-  V.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{UI.role=b.dataset.role;policies()});
   V.querySelectorAll('[data-p]').forEach(el=>el.onchange=()=>{const k=el.dataset.p;let v=el.value;if(['restrictAt','restrictFor','blackAt'].includes(k))v=Math.max(1,Math.round(+v)||1);if(k==='dreamX')v=Math.max(1.1,r1(+v)||1.5);if(k==='blackNJ')v=v==='1';dr[k]=v;policies()});
   const rs=$('#preason');if(rs)rs.oninput=e=>UI.preason=e.target.value;
   const sv=$('#psave');if(sv)sv.onclick=()=>{const why=UI.preason.trim();if(!why){toast('Add a reason before saving.');$('#preason').focus();return}
     if(dr.blackAt<=dr.restrictAt)return toast('Blacklisting must need more no-shows than restriction.');
     const ch=diff.map(k=>`${POL_F.find(f=>f[0]===k)[1]}: ${fmtV(k,cv.snap[k])} → ${fmtV(k,dr[k])}`);
-    P.versions.push({v:cv.v+1,at:D.length,date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),by:'T&P Head',reason:why,ch,snap:{...dr}});
+    P.versions.push({v:cv.v+1,at:D.length,date:new Date().toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}),by:who().n,reason:why,ch,snap:{...dr}});
     UI.draft=null;UI.preason='';save();toast(`Policy v${cv.v+1} saved. Applies from drive #${D.length+1}.`);policies()};
   const ds=$('#pdisc');if(ds)ds.onclick=()=>{UI.draft=null;policies()};
   $('#pbasis').onchange=e=>{P.basis=e.target.value;save();toast('Placement-rate basis updated.')}}
+
+/* ---------- corporate CRM ---------- */
+const mouSt=c=>{const m=c.mou;if(m.st==='Active'){const d=daysTo(m.end);if(d<0)return['Expired '+fmtD(m.end),'r'];if(d<=60)return[`Expires in ${d} days`,'a'];return['Active till '+fmtD(m.end),'g']}return[m.st==='None'?'No MOU':m.st,m.st==='Expired'?'r':m.st==='In negotiation'?'o':'']};
+const openF=c=>c.fus.filter(f=>!f.done).sort((a,b)=>a.due.localeCompare(b.due));
+const ago=iso=>{const d=-daysTo(iso);return d<=0?'today':d===1?'yesterday':d+' days ago'};
+const dueTxt=iso=>{const d=daysTo(iso);return d<0?chip(`${-d}d overdue`,'r'):d===0?chip('Due today','a'):`<span class="note">${fmtD(iso)}</span>`};
+const nid=p=>p+Date.now().toString(36)+Math.floor(Math.random()*1e4);
+function crm(){const tab=UI.crmTab,head=isHead(),q=UI.cq.toLowerCase();
+  const T=[['companies','Companies'],['followups','Follow-ups'],['mou','MOU register'],['team','Team activity']];
+  const vis=CO.filter(c=>head?(UI.cown==='All'||c.own===UI.cown):c.own===UI.uid);let body='';
+  if(tab==='companies'){const L=vis.filter(c=>(!q||(c.name+c.sector+c.city).toLowerCase().includes(q))&&(UI.ctype==='All'||c.type===UI.ctype));
+    body=`<div class="row" style="margin-bottom:12px"><input class="inp" id="cq" placeholder="Search company, sector or city" value="${esc(UI.cq)}" style="max-width:300px">${head?`<select class="inp" id="cown" style="width:auto"><option value="All">All staff</option>${STAFF.map(x=>`<option value="${x.id}" ${UI.cown===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select>`:''}<select class="inp" id="ctype" style="width:auto">${['All','Associated','Prospective'].map(t=>`<option ${UI.ctype===t?'selected':''}>${t}</option>`).join('')}</select><span class="note">${L.length} companies${head?'':' assigned to you'}</span></div>
+    <div class="scroll"><table class="t stack"><thead><tr><th>Company</th><th>Type</th><th>Owner</th><th>MOU</th><th>Last contact</th><th>Next follow-up</th><th class="num">Open req.</th><th class="num">Drives</th></tr></thead><tbody>
+    ${L.map(c=>{const f=openF(c)[0],m=mouSt(c);return`<tr class="click" data-go="#company-${c.id}"><td class="nm"><b>${esc(c.name)}</b><small>${esc(c.sector)} · ${esc(c.city)}</small></td><td>${chip(c.type,c.type==='Associated'?'g':'o')}</td><td>${esc(sn(c.own))}</td><td>${chip(m[0],m[1])}</td><td class="note">${c.acts[0]?ago(c.acts[0].date):'—'}</td><td>${f?dueTxt(f.due):'<span class="note">—</span>'}</td><td class="num">${c.reqs.filter(r=>r.status==='Open').length||'—'}</td><td class="num">${D.filter(d=>d.co===c.name).length||'—'}</td></tr>`}).join('')||'<tr><td>No companies match.</td></tr>'}</tbody></table></div>
+    <details style="margin-top:14px"><summary>+ Add company</summary><form id="addco" class="fg" style="margin-top:10px">
+     <label class="f">Company name<input class="inp" name="name" required></label><label class="f">Sector<input class="inp" name="sector" required></label><label class="f">City<input class="inp" name="city"></label>
+     <label class="f">Type<select class="inp" name="type"><option>Prospective</option><option>Associated</option></select></label>
+     ${head?`<label class="f">Assign to<select class="inp" name="own">${STAFF.map(x=>`<option value="${x.id}">${esc(x.n)}</option>`).join('')}</select></label>`:''}
+     <div style="align-self:end"><button class="btn p" type="submit">Add company</button></div></form></details>`}
+  if(tab==='followups'){const F=[];vis.forEach(c=>openF(c).forEach(f=>F.push({c,f})));F.sort((a,b)=>a.f.due.localeCompare(b.f.due));
+    body=[['Overdue',F.filter(x=>daysTo(x.f.due)<0)],['Due today',F.filter(x=>daysTo(x.f.due)===0)],['Upcoming',F.filter(x=>daysTo(x.f.due)>0)]].map(([g,L])=>`<h3 style="margin-top:6px">${g} · ${L.length}</h3>${L.length?`<div class="scroll"><table class="t stack" style="margin-bottom:14px"><thead><tr><th>Company</th><th>Task</th><th>Due</th>${head?'<th>Owner</th>':''}<th>Action</th></tr></thead><tbody>${L.map(({c,f})=>`<tr><td class="nm"><a href="#company-${c.id}"><b>${esc(c.name)}</b></a></td><td>${esc(f.task)}</td><td>${dueTxt(f.due)}</td>${head?`<td>${esc(sn(f.by))}</td>`:''}<td><button class="btn s" data-fd="${c.id}|${f.id}">Mark done</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Nothing here.</p>'}`).join('')}
+  if(tab==='mou'){const L=vis.slice().sort((a,b)=>(a.mou.end||'9999').localeCompare(b.mou.end||'9999'));
+    body=`<div class="scroll"><table class="t stack"><thead><tr><th>Company</th><th>Status</th><th>Start</th><th>End</th><th>Owner</th><th>Action</th></tr></thead><tbody>${L.map(c=>{const m=mouSt(c);return`<tr><td class="nm"><a href="#company-${c.id}"><b>${esc(c.name)}</b></a></td><td>${chip(m[0],m[1])}</td><td class="note">${c.mou.start?fmtD(c.mou.start):'—'}</td><td class="note">${c.mou.end?fmtD(c.mou.end):'—'}</td><td>${esc(sn(c.own))}</td><td>${c.mou.end&&m[1]!=='g'?`<button class="btn s" data-renew="${c.id}">Renew 1 year</button>`:''}</td></tr>`}).join('')}</tbody></table></div>`}
+  if(tab==='team'){if(!head)body='<p class="note">Team activity is visible to the T&amp;P Head only.</p>';else{
+    const rows=STAFF.map(x=>{const cs=CO.filter(c=>c.own===x.id),A=CO.flatMap(c=>c.acts).filter(a=>a.by===x.id&&daysTo(a.date)>=-30),od=CO.flatMap(c=>c.fus).filter(f=>f.by===x.id&&!f.done&&daysTo(f.due)<0).length,dr=D.filter(d=>cs.some(c=>c.name===d.co));
+      return{x,cs:cs.length,calls:A.filter(a=>a.t==='Call').length,visits:A.filter(a=>a.t==='Visit'||a.t==='Meeting').length,od,dr:dr.length,off:dr.reduce((n,d)=>n+Object.values(d.apps).filter(a=>a.ol).length,0)}});
+    const feed=CO.flatMap(c=>c.acts.map(a=>({c,a}))).sort((m,n)=>n.a.date.localeCompare(m.a.date)).slice(0,10);
+    body=`<div class="scroll"><table class="t stack"><thead><tr><th>Staff</th><th class="num">Companies</th><th class="num">Calls (30d)</th><th class="num">Visits &amp; meetings (30d)</th><th class="num">Overdue follow-ups</th><th class="num">Drives</th><th class="num">Offers</th></tr></thead><tbody>${rows.map(r=>`<tr class="click" data-own="${r.x.id}"><td class="nm"><b>${esc(r.x.n)}</b><small>${r.x.r}</small></td><td class="num">${r.cs}</td><td class="num">${r.calls}</td><td class="num">${r.visits}</td><td class="num">${r.od?`<b style="color:var(--r)">${r.od}</b>`:0}</td><td class="num">${r.dr}</td><td class="num">${r.off}</td></tr>`).join('')}</tbody></table></div>
+    <h3 style="margin-top:18px">Latest activity</h3>${feed.map(({c,a})=>`<div class="row sp" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b>${esc(sn(a.by))}</b> · ${a.t} · <a href="#company-${c.id}">${esc(c.name)}</a> — ${esc(a.out)}</span><span class="note">${fmtD(a.date)}</span></div>`).join('')}`}}
+  const allF=vis.flatMap(c=>openF(c));
+  V.innerHTML=`<div class="top"><div><h1>Corporate CRM</h1><p class="sub">${head?"All companies and the team's engagement.":`Companies assigned to ${esc(who().n)}.`}</p></div></div>
+  <div class="kpis">${[['Companies',vis.length],['Associated',vis.filter(c=>c.type==='Associated').length],['Active MOUs',vis.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length],['MOUs expiring ≤ 60 days',vis.filter(c=>mouSt(c)[1]==='a').length],['Follow-ups overdue',allF.filter(f=>daysTo(f.due)<0).length],['Open requirements',vis.reduce((n,c)=>n+c.reqs.filter(r=>r.status==='Open').length,0)]].map(k=>`<div class="kpi"><small>${k[0]}</small><div class="v">${k[1]}</div></div>`).join('')}</div>
+  <div class="card"><div class="tabs" style="margin:-8px 0 14px">${T.map(t=>`<button data-ct="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>${body}</div>`;
+  const on=(sel,fn)=>V.querySelectorAll(sel).forEach(fn);
+  on('[data-ct]',b=>b.onclick=()=>{UI.crmTab=b.dataset.ct;crm()});
+  on('[data-go]',el=>el.onclick=()=>location.hash=el.dataset.go);
+  on('[data-own]',el=>el.onclick=()=>{UI.cown=el.dataset.own;UI.crmTab='companies';crm()});
+  const cq=$('#cq');if(cq)cq.oninput=e=>{UI.cq=e.target.value;crm();const n=$('#cq');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  const co=$('#cown');if(co)co.onchange=e=>{UI.cown=e.target.value;crm()};
+  const ct=$('#ctype');if(ct)ct.onchange=e=>{UI.ctype=e.target.value;crm()};
+  on('[data-fd]',b=>b.onclick=()=>{const[cid,fid]=b.dataset.fd.split('|');CO.find(c=>c.id===cid).fus.find(f=>f.id===fid).done=true;toast('Follow-up marked done.');rerender()});
+  on('[data-renew]',b=>b.onclick=()=>{const c=CO.find(x=>x.id===b.dataset.renew),base=daysTo(c.mou.end)>0?daysTo(c.mou.end):0;c.mou={st:'Active',start:c.mou.start||TODAY,end:addD(base+365)};c.acts.unshift({id:nid('A'),date:TODAY,t:'Meeting',by:UI.uid,ct:(c.cts[0]||{}).n||'',out:'MOU renewed till '+fmtD(c.mou.end)});toast(`MOU with ${c.name} renewed till ${fmtD(c.mou.end)}.`);rerender()});
+  const ac=$('#addco');if(ac)ac.onsubmit=e=>{e.preventDefault();const F=new FormData(ac),nm=F.get('name').trim();if(CO.some(c=>c.name.toLowerCase()===nm.toLowerCase()))return toast(`${nm} is already in the company master.`);
+    const id='C'+(Math.max(...CO.map(c=>+c.id.slice(1)))+1);CO.push({id,name:nm,sector:F.get('sector').trim(),city:F.get('city').trim()||'—',type:F.get('type'),own:F.get('own')||UI.uid,cts:[],mou:{st:'None',start:'',end:''},reqs:[],acts:[],fus:[]});save();location.hash='company-'+id}}
+
+function companyPage(c){const head=isHead(),can=head||c.own===UI.uid,m=mouSt(c),drv=D.filter(d=>d.co===c.name),row='padding:10px 0;border-bottom:1px solid var(--line)';
+  V.innerHTML=`<div class="top"><div><p class="sub" style="margin:0 0 4px"><a href="#crm">Corporate CRM</a> / ${esc(c.name)}</p><h1>${esc(c.name)}</h1>
+   <div class="row" style="margin-top:8px">${chip(c.type,c.type==='Associated'?'g':'o')}<span class="chip">${esc(c.sector)}</span><span class="chip">${esc(c.city)}</span>${chip(m[0],m[1])}</div></div>
+   <div>${head?`<label class="f">Assigned to<select class="inp" id="cown2" style="width:auto">${STAFF.map(x=>`<option value="${x.id}" ${c.own===x.id?'selected':''}>${esc(x.n)}</option>`).join('')}</select></label>`:`<span class="note">Assigned to <b>${esc(sn(c.own))}</b></span>`}</div></div>
+  ${can?'':`<p class="warn">View only: this company is assigned to ${esc(sn(c.own))}.</p>`}
+  <div class="grid g2" style="margin-top:4px"><div class="grid" style="align-content:start">
+   ${can?`<form class="card" id="logf"><h2>Log activity</h2><div class="fg">
+    <label class="f">Type<select class="inp" name="t">${['Call','Visit','Email','Meeting'].map(t=>`<option>${t}</option>`).join('')}</select></label>
+    <label class="f">Date<input class="inp" type="date" name="date" value="${TODAY}" max="${TODAY}"></label>
+    <label class="f">Contact<select class="inp" name="ct">${c.cts.map(x=>`<option>${esc(x.n)}</option>`).join('')}<option value="">Other / not listed</option></select></label>
+    <label class="f" style="grid-column:1/-1">Outcome<input class="inp" name="out" required placeholder="e.g. Confirmed drive for 2 Feb, wants 10 profiles"></label>
+    <label class="f">Next follow-up<input class="inp" name="fu" placeholder="Task (optional)"></label><label class="f">Due<input class="inp" type="date" name="due" min="${TODAY}" value="${addD(7)}"></label></div>
+    <div class="row" style="margin-top:12px"><button class="btn p" type="submit">Save activity</button></div></form>`:''}
+   <div class="card"><h2>Activity timeline</h2>${c.acts.map(a=>`<div style="${row}"><div class="row sp"><span>${chip(a.t,'')} <b>${esc(a.out)}</b></span><span class="note">${fmtD(a.date)}</span></div><div class="note">${esc(sn(a.by))}${a.ct?' with '+esc(a.ct):''}</div></div>`).join('')||'<p class="note">No activity logged yet.</p>'}</div>
+  </div><div class="grid" style="align-content:start">
+   <div class="card"><h2>Follow-ups</h2>${openF(c).map(f=>`<div class="row sp" style="padding:6px 0"><span>${esc(f.task)} ${dueTxt(f.due)}</span>${can?`<button class="btn s" data-fd="${f.id}">Done</button>`:''}</div>`).join('')||'<p class="note">No open follow-ups.</p>'}</div>
+   <div class="card"><h2>Hiring requirements</h2>${c.reqs.map(r=>`<div style="${row}"><div class="row sp"><b>${esc(r.role)}</b>${r.status==='Open'?(can?`<button class="btn s p" data-mk="${r.id}">Create drive</button>`:chip('Open','o')):`<a href="#drive-${r.drive}" style="text-decoration:none">${chip('Drive created','g')}</a>`}</div><div class="note">${r.count?r.count+' hires · ':''}${r.pkg} LPA · ${r.courses.map(esc).join(' / ')} · ${esc(skLabel(r))} · by ${fmtD(r.month)}</div></div>`).join('')||'<p class="note">No requirements captured.</p>'}
+    ${can?`<details style="margin-top:8px"><summary>+ Add requirement</summary><form id="reqf" class="fg" style="margin-top:8px">
+     <label class="f">Job profile<input class="inp" name="role" required></label><label class="f">Hires<input class="inp" type="number" name="count" value="5" min="1"></label><label class="f">Package (LPA)<input class="inp" type="number" step="0.1" name="pkg" value="4"></label><label class="f">Target date<input class="inp" type="date" name="month" value="${addD(45)}"></label>
+     <label class="f">Key skill<select class="inp" name="sk">${ALLSK.map(k=>`<option>${esc(k)}</option>`).join('')}</select></label><label class="f">Min. verified %<input class="inp" type="number" name="min" value="60" min="0" max="100"></label>
+     <div style="grid-column:1/-1"><span class="note">Courses</span><div class="cbx">${Object.keys(COURSES).map(k=>`<label><input type="checkbox" name="courses" value="${k}">${k}</label>`).join('')}</div></div>
+     <div><button class="btn p" type="submit">Add requirement</button></div></form><p class="note">Add further skills when you create the drive.</p></details>`:''}</div>
+   <div class="card"><h2>HR contacts</h2>${c.cts.map(x=>`<div style="${row}"><b>${esc(x.n)}</b> ${x.pr?chip('Primary','o'):''}<div class="note">${esc(x.des)}${x.ph?' · +91 '+esc(x.ph):''}${x.em?' · '+esc(x.em):''}</div></div>`).join('')||'<p class="note">No contacts yet.</p>'}
+    ${can?`<details style="margin-top:8px"><summary>+ Add contact</summary><form id="ctf" class="fg" style="margin-top:8px"><label class="f">Name<input class="inp" name="n" required></label><label class="f">Designation<input class="inp" name="des"></label><label class="f">Mobile<input class="inp" name="ph" inputmode="tel"></label><label class="f">Email<input class="inp" type="email" name="em"></label><div><button class="btn p" type="submit">Add contact</button></div></form></details>`:''}</div>
+   <div class="card"><h2>MOU</h2>${chip(m[0],m[1])}${c.mou.start?`<span class="note"> ${fmtD(c.mou.start)} – ${fmtD(c.mou.end)}</span>`:''}
+    ${can?`<form id="mouf" class="fg" style="margin-top:10px"><label class="f">Status<select class="inp" name="st">${['None','In negotiation','Active'].map(x=>`<option ${c.mou.st===x?'selected':''}>${x}</option>`).join('')}</select></label><label class="f">Start<input class="inp" type="date" name="start" value="${c.mou.start}"></label><label class="f">End<input class="inp" type="date" name="end" value="${c.mou.end}"></label><div style="align-self:end"><button class="btn s" type="submit">Save MOU</button></div></form>`:''}</div>
+   <div class="card"><h2>Drives with this company</h2>${drv.map(d=>{const a=Object.values(d.apps);return`<div class="row sp" style="padding:6px 0"><a href="#drive-${d.id}">${esc(d.role)} · ${fmtD(d.date)}</a><span class="note">${a.filter(x=>x.att&&x.r.every(y=>y==='S')).length} selected · ${a.filter(x=>x.join==='Joined').length} joined</span></div>`}).join('')||'<p class="note">No drives yet.</p>'}</div>
+  </div></div>`;
+  const on=(sel,fn)=>V.querySelectorAll(sel).forEach(fn);
+  const o2=$('#cown2');if(o2)o2.onchange=e=>{const from=sn(c.own);c.own=e.target.value;c.fus.forEach(f=>{if(!f.done)f.by=c.own});toast(`${c.name} reassigned from ${from} to ${sn(c.own)}, with its open follow-ups.`);rerender()};
+  const lf=$('#logf');if(lf)lf.onsubmit=e=>{e.preventDefault();const F=new FormData(lf),fu=F.get('fu').trim();
+    c.acts.unshift({id:nid('A'),date:F.get('date')||TODAY,t:F.get('t'),by:UI.uid,ct:F.get('ct'),out:F.get('out').trim()});c.acts.sort((a,b)=>b.date.localeCompare(a.date));
+    if(fu)c.fus.push({id:nid('F'),due:F.get('due')||addD(7),task:fu,by:c.own,done:false});toast('Activity logged'+(fu?' and follow-up scheduled.':'.'));rerender()};
+  on('[data-fd]',b=>b.onclick=()=>{c.fus.find(f=>f.id===b.dataset.fd).done=true;toast('Follow-up marked done.');rerender()});
+  on('[data-mk]',b=>b.onclick=()=>{const r=c.reqs.find(x=>x.id===b.dataset.mk);ND={src:{cid:c.id,rid:r.id},co:c.name,role:r.role,courses:[...r.courses],skills:r.skills.map(k=>({...k})),match:r.match,minPct:60,maxBk:0,pkg:r.pkg,mode:'Offline',date:r.month,rounds:'Aptitude, Technical, HR'};location.hash='new-drive'});
+  const rf=$('#reqf');if(rf)rf.onsubmit=e=>{e.preventDefault();const F=new FormData(rf),cs=F.getAll('courses');if(!cs.length)return toast('Pick at least one course.');
+    c.reqs.push({id:nid('R'),role:F.get('role').trim(),courses:cs,skills:[{n:F.get('sk'),min:cl(+F.get('min')||0,0,100)}],match:'all',pkg:+F.get('pkg'),count:+F.get('count'),month:F.get('month')||addD(45),status:'Open'});toast('Requirement added.');rerender()};
+  const cf=$('#ctf');if(cf)cf.onsubmit=e=>{e.preventDefault();const F=new FormData(cf);c.cts.push({n:F.get('n').trim(),des:F.get('des').trim()||'HR',ph:F.get('ph').trim(),em:F.get('em').trim(),pr:!c.cts.length});toast('Contact added.');rerender()};
+  const mf=$('#mouf');if(mf)mf.onsubmit=e=>{e.preventDefault();const F=new FormData(mf),st=F.get('st'),a=F.get('start'),b=F.get('end');
+    if(st==='Active'&&(!a||!b))return toast('An active MOU needs start and end dates.');if(a&&b&&b<=a)return toast('End date must be after the start date.');
+    c.mou={st,start:a,end:b};toast('MOU saved.');rerender()}}
 
 /* ---------- later phases ---------- */
 function phase(k){const C={crm:['Corporate CRM','Phase 2',['Company master with associated and prospective companies','HR contact database','Allocate companies to individual T&P staff','Calling and visit log with outcomes','Follow-up queue with due dates','MOU register with start/expiry and renewal alerts','Hiring requirements captured per company → pre-fill new drives','T&P Head view of each staff member\'s engagement activity'],'Company portal login — yes or no?'],
@@ -487,7 +601,8 @@ function phase(k){const C={crm:['Corporate CRM','Phase 2',['Company master with 
   reports:['Reports, roles & integrations','Phase 3',['The 19 reports listed in the requirements, each with export','Permission matrix for T&P Head, staff, faculty, verifier, partner, student','Email, SMS and Google Meet integration','Student App: drive alerts, applications, CV and offer letter access','Live data from SIS, Examination, Academic, Attendance and Hostel modules'],'Final permission matrix.']}[k];
   V.innerHTML=`<div class="top"><div><h1>${C[0]}</h1><p class="sub">${C[1]} — not in this prototype yet.</p></div></div><div class="ph card"><h2>What this phase adds</h2><ul>${C[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="warn">Blocking decision: ${esc(C[3])}</p></div>`}
 
-$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v3')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
+{const w=$('#who');w.innerHTML=STAFF.map(x=>`<option value="${x.id}">${esc(x.n)} — ${x.r}</option>`).join('');w.value=UI.uid;w.onchange=()=>{UI.uid=w.value;UI.draft=null;UI.cown='All';UI.crmTab='companies';toast(`Signed in as ${who().n} (${who().r}).`);rerender()}}
+$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v4')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
 addEventListener('hashchange',route);route();
 }
 </script>
