@@ -114,9 +114,15 @@ label.f{display:block;font-size:13px;color:var(--mut);font-weight:600}label.f .i
 details summary{cursor:pointer;font-weight:600;padding:6px 0}
 .dec td:first-child{font-weight:600}
 @media(max-width:1000px){.g2,.g2e{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:sticky;height:auto;padding:10px;z-index:10;border-right:0;border-bottom:1px solid var(--line)}.logo{padding:0 4px 8px}.nav{flex-direction:row;overflow-x:auto}.nav a{flex:none}.navh,.sidefoot{display:none}.who{padding:0 4px 8px!important;max-width:320px}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:sticky;height:auto;padding:10px;z-index:10;border-right:0;border-bottom:1px solid var(--line)}.logo{padding:0 4px 8px}.nav{flex-direction:row;overflow-x:auto}.nav a{flex:none}.navh,.sidefoot,#tstart{display:none}.who{padding:0 4px 8px!important;max-width:320px}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}.fun{grid-template-columns:minmax(0,110px) minmax(0,1fr) 44px}}
-@media(prefers-reduced-motion:reduce){.drawer,.toast{transition:none}}
+.tour{position:fixed;right:20px;bottom:20px;width:min(420px,calc(100vw - 24px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.25);padding:16px 18px;z-index:60}
+.tour h3{font-size:18px;margin:6px 0}.tour p{margin:0 0 12px;font-size:15px}.tbar{height:4px;background:var(--soft);border-radius:4px;margin:-4px 0 10px;overflow:hidden}.tbar i{display:block;height:100%;background:var(--grad)}
+.tspot{position:fixed;border:3px solid var(--or);border-radius:12px;box-shadow:0 0 0 6px rgba(244,123,32,.18);pointer-events:none;z-index:55;transition:all .25s}
+body.touring .toast{bottom:auto;top:16px}body.touring main{padding-bottom:260px}
+.flow{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}.flow ol{margin:8px 0 0;padding-left:20px}.flow li{margin:0 0 10px}.flow li a{font-weight:600}
+@media(max-width:600px){.tour{right:0;bottom:0;width:100%;border-radius:16px 16px 0 0}}
+@media(prefers-reduced-motion:reduce){.drawer,.toast,.tspot{transition:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -124,7 +130,8 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0}
 <div class="app">
   <aside class="side">
     <div class="logo"><b>OD</b><span>Training &amp; Placement<small>Okie Dokie ERP · prototype</small></span></div>
-    <label class="f who" style="padding:0 8px 14px">Signed in as (demo)<select class="inp" id="who"></select></label>
+    <label class="f who" style="padding:0 8px 10px">Signed in as (demo)<select class="inp" id="who"></select></label>
+    <button class="btn s p who" id="tstart" style="margin:0 8px 14px">Start guided tour</button>
     <nav class="nav" id="nav"></nav>
     <div class="sidefoot"><b style="color:var(--ink)">Sample data only.</b> 100 final-year students across 7 courses, 6 drives. Changes stay in this browser. <button class="btn s" id="reset" style="margin-top:8px">Reset demo data</button></div>
   </aside>
@@ -133,6 +140,7 @@ details summary{cursor:pointer;font-weight:600;padding:6px 0}
 <div class="scrim" id="scrim"></div>
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Student 360 profile"></div>
 <div class="toast" id="toast" role="status"></div>
+<div class="tour" id="tour" role="dialog" aria-label="Guided tour" hidden></div><div class="tspot" id="tspot" hidden></div>
 <script>
 {
 const $=s=>document.querySelector(s),V=$('#view');
@@ -264,8 +272,8 @@ const STAGES=['open','attendance','rounds','offers','closed'],STL={open:'Applica
 const stTone={open:'o',attendance:'a',rounds:'a',offers:'g',closed:''};
 
 /* ---------- nav & routing ---------- */
-const NAV=[['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['crm','Corporate CRM'],['training','Training'],['reports','Reports'],['comms','Communication'],['compliance','Compliance'],['policies','Policies'],['h','Administration'],['roles','Roles & permissions'],['app','Student App']];
-const NAVC={dashboard:'dash.view',students:'stu.view',drives:'drive.view','new-drive':'drive.add',crm:'crm.view',training:'training.view',reports:'reports.view',comms:'comms.view',compliance:'compliance.view',policies:'policy.view',roles:'roles.view',app:'stu.view'};
+const NAV=[['flow','How it works'],['dashboard','Dashboard'],['students','Student 360'],['drives','Placement drives'],['crm','Corporate CRM'],['training','Training'],['reports','Reports'],['comms','Communication'],['compliance','Compliance'],['policies','Policies'],['h','Administration'],['roles','Roles & permissions'],['app','Student App']];
+const NAVC={flow:'dash.view',dashboard:'dash.view',students:'stu.view',drives:'drive.view','new-drive':'drive.add',crm:'crm.view',training:'training.view',reports:'reports.view',comms:'comms.view',compliance:'compliance.view',policies:'policy.view',roles:'roles.view',app:'stu.view'};
 const needOf=h=>NAVC[h]||(h.startsWith('drive-')?'drive.view':h.startsWith('company-')?'crm.view':h.startsWith('prog-')?'training.view':'dash.view');
 let UI={uid:'U1',role:'staff',asid:null,ascr:'home',atab:'drives',rep:'r1',rdept:'All',rskill:'All',evOpen:null,trTab:'progs',ptab:{},qsk:'All',crmTab:'companies',cq:'',cown:'All',ctype:'All',draft:null,preason:'',dept:'All',q:'',fst:'All',sdept:'All',tab:{},stab:'overview',sid:null,cvd:'',edit:false};
 function route(){let h=location.hash.slice(1)||'dashboard';if(!perm(needOf(h))){const f=NAV.find(n=>n[0]!=='h'&&perm(NAVC[n[0]]));h=f?f[0]:'none'}
@@ -273,7 +281,7 @@ function route(){let h=location.hash.slice(1)||'dashboard';if(!perm(needOf(h))){
   if(h.startsWith('prog-')){const pg=TR.progs.find(x=>x.id===h.slice(5));if(pg)return progPage(pg)}
   if(h.startsWith('company-')){const c=CO.find(x=>x.id===h.slice(8));if(c)return companyPage(c)}
   if(h.startsWith('drive-')){const d=D.find(x=>x.id===h.slice(6));if(d)return drivePage(d)}
-  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm,training,reports,comms,roles,app:appPage,none:()=>{V.innerHTML='<div class="card">This role has no screens enabled. Ask the T&amp;P Head to update Roles &amp; permissions.</div>'}}[h]||dashboard)();
+  ({dashboard,students,drives,'new-drive':newDrive,compliance,policies,crm,training,reports,comms,roles,app:appPage,flow,none:()=>{V.innerHTML='<div class="card">This role has no screens enabled. Ask the T&amp;P Head to update Roles &amp; permissions.</div>'}}[h]||dashboard)();
   window.scrollTo(0,0)}
 function rerender(){save();const y=scrollY;route();scrollTo(0,y);if(UI.sid)drawer()}
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)}
@@ -921,13 +929,127 @@ function appPage(){if(!UI.asid){const c=S.find(x=>D.some((d,i)=>d.stage==='open'
   on('[data-ol]',b=>b.onclick=()=>toast(`Opens ${b.dataset.ol} in the app's PDF viewer.`));
   on('[data-req]',b=>b.onclick=()=>toast('Correction request sent to the T&P office.'))}
 
+/* ---------- guided tour ---------- */
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),TSPD=26;let TOUR=null;
+const tq=sel=>typeof sel==='string'?document.querySelector(sel):sel;
+function placeSpot(){const sp=$('#tspot');const el=TOUR&&TOUR.spot&&tq(TOUR.spot);if(!el||!el.isConnected||!el.getClientRects().length){sp.hidden=true;return}const r=el.getBoundingClientRect();Object.assign(sp.style,{left:r.left-6+'px',top:r.top-6+'px',width:r.width+12+'px',height:r.height+12+'px'});sp.hidden=false}
+function spot(sel){if(!TOUR)return;TOUR.spot=sel;const el=sel&&tq(sel);if(!el){$('#tspot').hidden=true;return}el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});setTimeout(placeSpot,380)}
+addEventListener('scroll',placeSpot,true);addEventListener('resize',placeSpot);
+async function go(h){if(TOUR)TOUR.spot=null;placeSpot();if(location.hash.slice(1)===h)route();else location.hash=h;await sleep(450)}
+async function tap(sel,wait=450){const el=tq(sel);if(!el)return false;spot(el);await sleep(700);el.click();await sleep(wait);return true}
+async function typeIn(sel,text){const el=tq(sel);if(!el)return;spot(el);await sleep(450);el.focus();el.value='';for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input',{bubbles:true}));await sleep(TSPD)}el.dispatchEvent(new Event('change',{bubbles:true}));el.blur();await sleep(250)}
+async function pick_(sel,val){const el=tq(sel);if(!el)return;spot(el);await sleep(600);el.value=val;el.dispatchEvent(new Event('change',{bubbles:true}));await sleep(450)}
+const TD=()=>D.find(d=>d.id===TOUR.did),TH=()=>S.find(x=>x.id===TOUR.hero);
+function findHero(d,i){for(const x of S){if(!d.courses.includes(x.course)||x.flaky)continue;const e=elig(x,d,i);if(e.ok||!e.C||!e.C.includes('Skill unverified'))continue;
+    for(const q of d.skills){const ki=x.sk.findIndex(y=>y.n===q.n),k=x.sk[ki];if(!k||k.ver!=null||!needsV(k)||k.init-3<q.min)continue;k.ver=k.init-3;const ok=elig(x,d,i).ok;k.ver=null;if(ok)return{id:x.id,q,ki}}}
+  const x=S.find(y=>d.courses.includes(y.course)&&elig(y,d,i).ok&&!d.apps[y.id]);return x?{id:x.id}:null}
+const TOURS=[
+ {c:'Win the company',who:'T&P Staff · Corporate CRM',link:'#crm',t:'Start in the company master',d:'Every placement starts with a company. Staff see the companies assigned to them, with MOU status, last contact and the next follow-up. The tour follows Orbit Retail, whose MOU is still in negotiation.',
+  run:async()=>{await go('crm');spot('tr[data-go="#company-C7"]')}},
+ {c:'Win the company',who:'T&P Staff',link:'#company-C7',t:'Open the company',d:'The company page keeps HR contacts, the call and visit timeline, follow-ups, the MOU and the company\'s hiring requirements in one place.',
+  run:async()=>{await tap('tr[data-go="#company-C7"]',600);spot('#logf')}},
+ {c:'Win the company',who:'T&P Staff',link:'#company-C7',t:'Log the call and schedule a follow-up',d:'After each call or visit, staff record the outcome. A follow-up goes into the follow-up queue with a due date, and the T&P Head sees it in Team activity.',
+  run:async()=>{await typeIn('#logf [name=out]','HR confirmed campus drive for 18 Jan, 8 hires');await typeIn('#logf [name=fu]','Share eligible student list');await tap('#logf button[type=submit]',600);spot('.grid.g2 > .grid:first-child > div.card')}},
+ {c:'Win the company',who:'T&P Staff',link:'#company-C7',t:'Turn the requirement into a drive',d:'Orbit Retail\'s requirement already lists the role, courses, skills and package. "Create drive" carries all of it into the drive form, so nothing is typed twice.',
+  run:async()=>{spot('[data-mk]');await sleep(1300);await tap('[data-mk]',700);spot('#nf')}},
+ {c:'Run the drive',who:'T&P Staff · Placement drives',link:'#new-drive',t:'Set criteria and watch eligibility',d:'The right-hand panel recounts eligible students as criteria change and shows why the others are excluded. Watch the count move as the academic cut-off drops to 55%, one backlog is allowed, and the skill rule changes to "at least one of them".',
+  run:async()=>{spot('#prev');await sleep(1200);await typeIn('#nf [name=minPct]','55');await typeIn('#nf [name=maxBk]','1');await pick_('#nf [name=match]','any');spot('#prev')}},
+ {c:'Run the drive',who:'T&P Staff',link:'#drives',t:'Create the drive',d:'Creating the drive opens applications and builds the eligible list from verified skills, exam results, backlogs and placement policy. The drive is also logged on the company timeline.',
+  run:async()=>{await tap('#nf button[type=submit]',800);TOUR.did=location.hash.slice(7);await tap('[data-tab="0"]');spot('.steps')}},
+ {c:'Run the drive',who:'T&P Staff',link:'#drives',t:'See why students are excluded',d:'Every excluded student shows the exact reason: low academics, backlogs, a missing skill, a skill still awaiting verification, a placement restriction or an existing offer.',
+  run:async()=>{const dt=document.querySelector('#view details');if(dt){dt.open=true;spot(dt)}}},
+ {c:'Run the drive',who:'Skill Verifier · Student 360',link:'#students',t:'Clear a pending verification',
+  pre:()=>{const d=TD();TOUR.hv=findHero(d,IDX(d));TOUR.hero=TOUR.hv&&TOUR.hv.id},
+  d:()=>{const h=TOUR.hv,x=h&&S.find(y=>y.id===h.id);if(!h||!h.q)return'No student in this drive is waiting only on a verification, so the tour picks an eligible student to follow.';const k=x.sk[h.ki];return`${x.name} is blocked only because ${h.q.n} is not verified yet. The Skill Verifier checks the assessed ${k.init}% and approves ${k.init-3}%. The student becomes eligible straight away. The tour follows ${x.name.split(' ')[0]} from here.`},
+  run:async()=>{const h=TOUR.hv;if(!h)return;if(h.q){const x=TH();openS(x.id);await sleep(600);await tap('[data-st=skills]');await typeIn(`[data-vi="${h.ki}"]`,x.sk[h.ki].init-3);await tap(`[data-vs="${h.ki}"]`,700);await sleep(600);closeS();await sleep(400)}spot(`tr[data-sid="${h.id}"]`)}},
+ {c:'Run the drive',who:'T&P Staff · Communication',link:'#comms',t:'Announce the drive',d:'One click informs every eligible student by the channels switched on under Communication. Students who are not eligible are not messaged. The message is recorded in the outbox.',
+  run:async()=>{await tap('#notE',700);spot('#notE')}},
+ {c:'Student applies',who:'Student · Student App',link:'#app',t:'The student sees the drive on their phone',d:'In the Student App, Placements opens from a card on Home. The student sees open drives, the skills each one needs, and why they are or are not eligible.',
+  run:async()=>{UI.asid=TOUR.hero;UI.ascr='place';UI.atab='drives';await go('app');spot('.phone')}},
+ {c:'Student applies',who:'Student',link:'#app',t:'Apply in one tap',d:'Applying from the app puts the student straight into the drive\'s Applications step. No forms to fill: the profile and CV already come from the ERP.',
+  run:async()=>{await tap(`.phone [data-ap="${TOUR.did}"]`,700);spot('.phone')}},
+ {c:'Student applies',who:'T&P Staff · Placement drives',link:'#drives',t:'Applications arrive',d:'Back on the T&P side, the drive shows who has applied. The prototype now simulates responses from the other eligible students.',
+  run:async()=>{await go('drive-'+TOUR.did);await tap('[data-tab="1"]');await tap('#simA',600);spot('#view > .card:last-of-type')}},
+ {c:'Selection',who:'T&P Staff',link:'#drives',t:'Mark drive attendance',d:'Applications close and attendance is marked. An absence after applying counts toward the placement policy: a warning first, then a restriction from upcoming drives. Watch the policy column when one student is marked absent.',
+  run:async()=>{await tap('#adv',600);const b=[...document.querySelectorAll('[data-at$="|0"]')].find(x=>!x.dataset.at.startsWith(TOUR.hero+'|'));if(b){const v=b.dataset.at;await tap(b,600);spot(`[data-at="${v}"]`);await sleep(1600)}await tap('#simT',500);const ap=TD().apps[TOUR.hero];if(ap&&ap.att!==true){ap.att=true;rerender()}spot('#view > .card:last-of-type')}},
+ {c:'Selection',who:'T&P Staff',link:'#drives',t:'Record round results',d:'Each round is recorded per student as selected or rejected. A round opens only for students selected in the previous one, and the next-round schedule goes only to them.',
+  run:async()=>{await tap('#adv',600);await tap('#simR',600);await tap('[data-nt="0"]',600);spot('#view > .card:last-of-type')}},
+ {c:'Selection',who:'T&P Staff',link:'#drives',t:'Finish the rounds',d:'The remaining rounds are recorded. The funnel at the top updates after every result, from eligible down to selected.',
+  run:async()=>{const d=TD();for(let k=0;k<d.rounds.length+1&&$('#simR');k++)await tap('#simR',350);
+    const ap=d.apps[TOUR.hero];if(ap){ap.att=true;ap.r=ap.r.map(()=>'S')}
+    if(!Object.entries(d.apps).some(([id,a])=>id!==TOUR.hero&&cleared(a))){const o=Object.entries(d.apps).find(([id,a])=>id!==TOUR.hero&&a.att);if(o)o[1].r=o[1].r.map(()=>'S')}
+    rerender();await sleep(500);spot('.grid.g2 .card');await sleep(1200);await tap('#adv',700)}},
+ {c:'Selection',who:'T&P Staff',link:'#drives',t:'Offer letter, NOC and joining',
+  d:()=>`${(TH()||{name:'The student'}).name} is selected. T&P uploads the offer letter, which appears in the Student App, issues the NOC and confirms joining. A second student who does not join is marked "Not joined", and the placement policy applies automatically.`,
+  run:async()=>{const d=TD(),h=TOUR.hero,x=TH();d.apps[h].ol=`Offer_Orbit_${x.roll}.pdf`;notify('Offer letter available',1,`${d.co} → ${x.name}`);rerender();await sleep(500);
+    await tap(`[data-noc="${h}"]`,500);await pick_(`[data-jn="${h}"]`,'Joined');
+    const o=Object.entries(d.apps).find(([id,a])=>id!==h&&cleared(a));if(o){TOUR.nj=o[0];d.apps[o[0]].ol=`Offer_Orbit_${S.find(y=>y.id===o[0]).roll}.pdf`;rerender();await sleep(400);await pick_(`[data-jn="${o[0]}"]`,'Not joined')}
+    spot('#view > .card:last-of-type')}},
+ {c:'Selection',who:'T&P Head · Compliance',link:'#compliance',t:'Compliance updates itself',d:'Absences and offers not taken up are turned into warnings, restrictions or blacklisting by the current policy version. The T&P Head can lift a restriction, and the lift is logged.',
+  run:async()=>{await go('compliance');spot('#view .card')}},
+ {c:'Train & verify',who:'T&P Staff · Training',link:'#training',t:'Create a training programme',d:'No company or MOU is needed to train. T&P creates a programme for an industry-standard skill and picks the partner, the courses and the target level.',
+  run:async()=>{UI.trTab='progs';await go('training');const f=$('#npf');if(!f)return;f.closest('details').open=true;spot(f);await sleep(500);
+    await typeIn('#npf [name=name]','SQL Foundations');await pick_('#npf [name=pid]','TP3');await typeIn('#npf [name=target]','60');
+    await tap('#npf input[name=skills][value="SQL"]',200);await tap('#npf input[name=courses][value="BCA"]',200);await tap('#npf input[name=courses][value="B.Tech IT"]',200);
+    await tap('#npf button[type=submit]',700);TOUR.pid=location.hash.slice(6);spot('.steps')}},
+ {c:'Train & verify',who:'T&P Staff',link:'#training',t:'Form the batch from skill gaps',d:'"Add students with skill gaps" picks students in those courses who lack SQL or are below the 60% target. T&P then starts the programme.',
+  run:async()=>{await tap('#sugg',600);spot('#view .card');await sleep(1400);await tap('#start',600)}},
+ {c:'Train & verify',who:'Training Partner',link:'#training',t:'Sessions and assessment',d:'The trainer marks each session. Students below the minimum attendance cannot complete. After the last session the trainer enters scores and uploads certificates.',
+  run:async()=>{await tap('#simatt',700);spot('#view .card');await sleep(1200);await tap('#simsc',600);spot('#view .card')}},
+ {c:'Train & verify',who:'Training Partner → T&P Staff',link:'#training',t:'Submit and publish results',d:'The trainer submits the results and T&P publishes them. Scores go into each student\'s skills and a training record appears in the profile and CV. SQL needs verification, so the scores go to the verification queue.',
+  run:async()=>{await tap('#submit',600);await tap('#publish',700);spot('#view .card')}},
+ {c:'Train & verify',who:'Skill Verifier',link:'#training',t:'Approve in the verification queue',d:'The verifier approves each score as assessed or revises it. Approved skills count for drive eligibility at once, which closes the loop back to placement.',
+  run:async()=>{UI.trTab='queue';UI.qsk='SQL';await go('training');await tap('[data-qa]',700);spot('#view > .card:last-of-type')}},
+ {c:'Oversight',who:'T&P Head · Communication',link:'#comms',t:'Every message in one outbox',d:'Drive announcements, round schedules, offer letters and training results are all logged with recipients and channels. Templates and channels are set here.',
+  run:async()=>{await go('comms');spot('#view > .card:last-of-type')}},
+ {c:'Oversight',who:'T&P Head · Reports',link:'#reports',t:'Reports with export',d:'All 19 reports are built live from the same data, with department filters and CSV export. This is the overall placement summary.',
+  run:async()=>{UI.rep='r19';await go('reports');spot('#rgrid > .card:last-child')}},
+ {c:'Oversight',who:'T&P Head · Policies',link:'#policies',t:'Policies with versions',d:'Placement rules and per-skill verification are versioned. A change applies to drives created after it, with a reason and history, so past decisions are never rewritten.',
+  run:async()=>{await go('policies');spot('#view .grid.g2e > .grid .card:last-child')}},
+ {c:'Oversight',who:'T&P Head · Roles & permissions',link:'#roles',t:'Who can do what',d:'Each role\'s access is a checkbox table. Every screen, including the Student App, follows it.',
+  run:async()=>{await go('roles');spot('#view .card')}},
+ {c:'Oversight',who:'T&P Head · Dashboard',link:'#dashboard',t:'The result on the dashboard',d:'Everything the tour did now shows on the dashboard: the new drive, the selection, the offer, the joining, the training and the corporate activity.',
+  run:async()=>{await go('dashboard');spot('.kpis')}}];
+function tpanel(){const p=$('#tour');if(!TOUR){p.hidden=true;$('#tspot').hidden=true;document.body.classList.remove('touring');return}
+  p.hidden=false;document.body.classList.add('touring');const i=TOUR.i,n=TOURS.length;
+  if(i<0)p.innerHTML=`<small class="note">Guided tour · ${n} steps · about 4 minutes</small><h3>See the whole flow in action</h3><p>The tour follows one company and one student from the first call to joining, then training and verification. At each step it fills in the real forms and clicks the real buttons. It uses a fresh copy of the sample data and restores your data when you exit.</p><div class="row sp"><button class="btn s" id="tx">Cancel</button><div class="row"><button class="btn s" id="tauto">Auto-play</button><button class="btn s p" id="tgo">Start step by step</button></div></div>`;
+  else if(i>=n)p.innerHTML=`<div class="tbar"><i style="width:100%"></i></div><h3>Tour complete</h3><p>You have seen every stage: company, drive, eligibility, application, selection, offer and joining, compliance, training, verification and oversight. "How it works" lists every step with a link to its screen.</p><div class="row sp"><button class="btn s" id="tkeep">Keep tour data</button><button class="btn s p" id="tx">Restore my data</button></div>`;
+  else{const s=TOURS[i],d=typeof s.d==='function'?s.d():s.d;p.innerHTML=`<div class="tbar"><i style="width:${(i+1)/n*100}%"></i></div><div class="row sp"><small class="note">Step ${i+1} of ${n} · ${esc(s.c)}</small>${chip(s.who,'o')}</div><h3>${esc(s.t)}</h3><p>${esc(d)}</p>
+    <div class="row sp"><button class="btn s" id="tx">Exit tour</button><div class="row"><button class="btn s" id="tauto">${TOUR.auto?'Pause':'Auto-play'}</button><button class="btn s p" id="tnext" ${TOUR.busy?'disabled':''}>${TOUR.busy?'Working…':i===n-1?'Finish':'Next'}</button></div></div>`}
+  const b=id=>p.querySelector(id);
+  if(b('#tx'))b('#tx').onclick=()=>endTour(true);
+  if(b('#tkeep'))b('#tkeep').onclick=()=>endTour(false);
+  if(b('#tgo'))b('#tgo').onclick=()=>tstep(0);
+  if(b('#tnext'))b('#tnext').onclick=()=>tstep(TOUR.i+1);
+  if(b('#tauto'))b('#tauto').onclick=()=>{TOUR.auto=!TOUR.auto;if(TOUR.auto&&!TOUR.busy)tstep(TOUR.i+1);else tpanel()}}
+async function tstep(k){if(!TOUR||TOUR.busy)return;TOUR.i=k;if(k>=TOURS.length){TOUR.spot=null;placeSpot();tpanel();return}
+  const s=TOURS[k];if(s.pre)s.pre();TOUR.busy=true;tpanel();try{await s.run()}catch(e){console.error('tour step',k,e)}
+  if(!TOUR)return;TOUR.busy=false;tpanel();
+  if(TOUR.auto){const d=typeof s.d==='function'?s.d():s.d;await sleep(2200+d.length*20);if(TOUR&&TOUR.auto&&TOUR.i===k&&!TOUR.busy)tstep(k+1)}}
+function startTour(){if(TOUR)return;const backup=JSON.stringify({S,D,P,CO,TR,CM,RL});try{localStorage.setItem('tp-tour-backup',backup)}catch(e){}
+  TOUR={i:-1,backup,auto:false,busy:false,spot:null};closeS();fresh();
+  Object.assign(UI,{uid:'U1',tab:{},ptab:{},trTab:'progs',crmTab:'companies',cq:'',cown:'All',ctype:'All',dept:'All',qsk:'All',rdept:'All',draft:null});$('#who').value='U1';save();
+  location.hash='flow';route();tpanel()}
+function endTour(restore){if(!TOUR)return;if(restore){const j=JSON.parse(TOUR.backup);S=j.S;D=j.D;P=j.P;CO=j.CO;TR=j.TR;CM=j.CM;RL=j.RL;toast('Your data is restored.')}
+  try{localStorage.removeItem('tp-tour-backup')}catch(e){}TOUR=null;save();closeS();tpanel();route()}
+
+/* ---------- how it works ---------- */
+function flow(){const ch=[...new Set(TOURS.map(s=>s.c))];
+  V.innerHTML=`<div class="top"><div><h1>How it works</h1><p class="sub">The complete Training &amp; Placement flow in ${TOURS.length} steps. Each step says who does it and links to the screen.</p></div><button class="btn p" id="tstart2">Start guided tour</button></div>
+  <div class="flow">${ch.map((c,ci)=>`<div class="card"><small class="note">Chapter ${ci+1}</small><h2 style="margin-top:2px">${esc(c)}</h2><ol start="${TOURS.findIndex(s=>s.c===c)+1}">${TOURS.map(s=>s.c===c?`<li><a href="${s.link}">${esc(s.t)}</a><div class="note">${esc(s.who)}</div></li>`:'').join('')}</ol></div>`).join('')}</div>
+  <div class="card" style="margin-top:16px"><h2>The loop that ties it together</h2><p style="margin:0">Companies bring requirements. Requirements become drives. Drives pick students by verified skills. Students apply from the app, go through rounds and receive offers. Absences and offers not taken up feed compliance. Skill gaps become training programmes, and their results go through verification back into eligibility for the next drive.</p></div>`;
+  $('#tstart2').onclick=startTour}
+
 /* ---------- later phases ---------- */
 function phase(k){const C={roles:['Roles & permissions','Next in Phase 3',['A matrix of roles (T&P Head, T&P Staff, Faculty, Skill Verifier, Training Partner, Student) against actions','The T&P Head edits it; every screen enforces it','Today the prototype hard-codes these rules: staff see only their companies, only the Head edits policy, only the verifier or Head approves skills, partners see only their own programmes'],'The client\'s final permission matrix.'],
   app:['Student App','Next in Phase 3',['Drive alerts and one-tap apply for eligible drives','Application and round status','Notifications log','View and download CV and offer letter','Skill and training record, with verification status'],'Whether the Student App is the confirmed channel.']}[k];
   V.innerHTML=`<div class="top"><div><h1>${C[0]}</h1><p class="sub">${C[1]}. Not built yet.</p></div></div><div class="ph card"><h2>What it adds</h2><ul>${C[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="warn">Needed from the client: ${esc(C[3])}</p></div>`}
 
+try{const b=localStorage.getItem('tp-tour-backup');if(b){localStorage.setItem('tp-proto-v8',b);localStorage.removeItem('tp-tour-backup')}}catch(e){}
 try{const j=JSON.parse(localStorage.getItem('tp-proto-v8')||'null');if(j&&j.S&&j.D&&j.CO&&j.TR&&j.CM&&j.RL){S=j.S;D=j.D;CO=j.CO;TR=j.TR;CM=j.CM;RL=j.RL;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
 {const w=$('#who');w.innerHTML=STAFF.map(x=>`<option value="${x.id}">${esc(x.n)} (${x.r})</option>`).join('');w.value=UI.uid;w.onchange=()=>{UI.uid=w.value;UI.draft=null;UI.cown='All';UI.crmTab='companies';UI.trTab='progs';UI.ascr='home';toast(`Signed in as ${who().n} (${who().r}).`);rerender()}}
+$('#tstart').onclick=startTour;
+window.TPDBG={get TOUR(){return TOUR},get D(){return D},TOURS,save:()=>save()};
 $('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v8')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
 addEventListener('hashchange',route);route();
 }
