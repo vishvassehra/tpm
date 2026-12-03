@@ -52,6 +52,7 @@ h2{font-size:18px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}
 .pm td{vertical-align:top}.pm label{display:flex;gap:6px;align-items:flex-start;font-size:13px;margin:2px 0;cursor:pointer}.pm input{accent-color:var(--or);width:16px;height:16px;margin-top:1px;flex:none}.pm .sec td{background:var(--soft);font-weight:700;font-size:12px;color:var(--mut)}
 .phone{width:100%;max-width:400px;height:800px;border:10px solid #15161a;border-radius:46px;overflow:hidden;background:#f5f6f8;color:#1d2433;display:flex;flex-direction:column;margin:0 auto;box-shadow:0 20px 50px rgba(0,0,0,.18);color-scheme:light}
 .abar{background:#F25C2A;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px;min-height:58px}.abar b{flex:1;font-size:17px}.abar button{background:none;border:0;color:#fff;font-size:20px;cursor:pointer;min-width:40px;min-height:40px;position:relative}
+.af{display:grid;gap:6px;font-size:12px;color:#6b7385;font-weight:600}.ain{font:inherit;font-size:15px;font-weight:400;color:#1d2433;border:1px solid #dfe2e8;border-radius:12px;padding:10px 12px;min-height:44px;background:#fff;width:100%;color-scheme:light}
 .abar em{position:absolute;top:3px;right:1px;background:#fff;color:#C2410C;font-size:10px;line-height:15px;font-weight:700;font-style:normal;border-radius:8px;min-width:15px;padding:0 3px;text-align:center}
 .ascr{flex:1;overflow:auto}.apad{padding:14px;display:grid;gap:12px;align-content:start}
 .acard{background:#fff;border-radius:18px;padding:14px;box-shadow:0 2px 8px rgba(20,30,60,.06);border:0;text-align:left;width:100%;color:#1d2433;font:inherit;display:block}
@@ -191,6 +192,7 @@ const addD=n=>new Date(T0+n*DAY).toISOString().slice(0,10),daysTo=iso=>Math.roun
 const STAFF=[{id:'U1',n:'Neha Kapoor',r:'T&P Head',role:'head',head:true},{id:'U2',n:'Amit Rana',r:'T&P Staff',role:'staff'},{id:'U3',n:'Sonal Mehta',r:'T&P Staff',role:'staff'},{id:'U4',n:'Rohit Bhardwaj',r:'T&P Staff',role:'staff'},{id:'U5',n:'Karan Sethi',r:'Training Partner (SkillBridge)',role:'partner',partner:'TP1'},{id:'U6',n:'Dr. Sunita Rao',r:'Skill Verifier',role:'verifier',verifier:true},{id:'U7',n:'Prof. Anil Gupta',r:'Faculty',role:'faculty'}];
 const TPS=()=>STAFF.filter(x=>x.role==='head'||x.role==='staff');
 const ALLSK=[...new Set(Object.values(COURSES).flatMap(c=>c[1]))].sort();
+function syncSk(){S.forEach(x=>x.sk.forEach(k=>{if(!ALLSK.includes(k.n))ALLSK.push(k.n)}));ALLSK.sort()}
 const SECT={'ABC Technologies':'IT services','Medivance Pharma':'Pharmaceuticals','Finlytic Capital':'Financial services','Kestrel Systems':'Embedded & electronics','Nexora Software':'Product software','Brightpath Analytics':'Analytics','Orbit Retail':'Retail','Lumen Health':'Healthcare','Quanta Infra':'Infrastructure','Vertex Motors':'Automotive','Cloudnine Hospitals':'Healthcare','Sparrow Fintech':'Fintech'};
 const CITY=['Noida','Gurugram','Bengaluru','Pune','Hyderabad','Chandigarh','Mumbai'];
 const HRN=['Ritu Malhotra','Sameer Khanna','Anjali Desai','Vikram Sood','Pallavi Nair','Manish Oberoi','Shruti Kaul','Arvind Menon','Kritika Bose','Nitin Ahuja','Megha Joshi','Rajat Dutta'];
@@ -230,7 +232,7 @@ function simulate(){D.forEach((d,i)=>{const t=d.t;d.stage=t;let half=0;
       else{ap.noc=rnd()<.4;ap.join=rnd()<.3&&ap.ol?'Joined':'Pending'}}
   }})}
 function fresh(){seed=11;P=JSON.parse(JSON.stringify(PDEF));S=genStudents();D=seedDrives();simulate();CO=genCRM();genTraining();CM=genComms();RL=genRoles()}
-const save=()=>{try{localStorage.setItem('tp-proto-v8',JSON.stringify({S,D,P,CO,TR,CM,RL}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('tp-proto-v9',JSON.stringify({S,D,P,CO,TR,CM,RL}))}catch(e){}};
 
 /* ---------- rules ---------- */
 const cgpa=s=>s.sg.reduce((a,b)=>a+b,0)/s.sg.length;
@@ -309,7 +311,7 @@ function dashboard(){const X=UI.dept==='All'?S:S.filter(s=>s.dept===UI.dept);con
    ${[['Final-year students',m.n,UI.dept==='All'?'all departments':UI.dept],['Eligible for ≥1 drive',m.eany,'from verified data'],['Placement drives',D.length,D.filter(d=>d.stage!=='closed').length+' active'],['Students selected',m.sel,'cleared all rounds'],['Offer letters',m.ol,'uploaded'],['NOCs issued',m.noc,''],['Joined',m.jn,'confirmed'],['Restricted / blacklisted',m.bad,'by policy']].map(k=>`<div class="kpi"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')}
    <div class="kpi hl"><small>Placement rate</small><div class="v">${m.rate}%</div><div class="d">${m.ol} offers ${BL[P.basis]} (${m.base}) · <a href="#policies">change basis</a></div></div>
   </div>
-  <div class="kpis">${(()=>{const F=CO.flatMap(c=>c.fus.filter(f=>!f.done));return[['Registered companies',CO.length,CO.filter(c=>c.type==='Prospective').length+' prospective'],['Active MOUs',CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length,CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0&&daysTo(c.mou.end)<=60).length+' expiring in 60 days'],['Open hiring requirements',CO.reduce((n,c)=>n+c.reqs.filter(r=>r.status==='Open').length,0),'no drive yet'],['Follow-ups overdue',F.filter(f=>daysTo(f.due)<0).length,F.length+' open in total'],['Training programmes',TR.progs.length,TR.progs.filter(p=>PSTAT(p)==='Ongoing').length+' ongoing','#training'],['Skill verifications pending',S.reduce((n,x)=>n+x.sk.filter(k=>needsV(k)||k.pend).length,0),'in verification queue','#training']].map(k=>`<div class="kpi" data-go="${k[3]||'#crm'}" style="cursor:pointer"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')})()}</div>
+  <div class="kpis">${(()=>{const F=CO.flatMap(c=>c.fus.filter(f=>!f.done));return[['Registered companies',CO.length,CO.filter(c=>c.type==='Prospective').length+' prospective'],['Active MOUs',CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length,CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0&&daysTo(c.mou.end)<=60).length+' expiring in 60 days'],['Open hiring requirements',CO.reduce((n,c)=>n+c.reqs.filter(r=>r.status==='Open').length,0),'no drive yet'],['Follow-ups overdue',F.filter(f=>daysTo(f.due)<0).length,F.length+' open in total'],['Training programmes',TR.progs.length,TR.progs.filter(p=>PSTAT(p)==='Ongoing').length+' ongoing','#training'],['Skill verifications pending',S.reduce((n,x)=>n+x.sk.filter(k=>needsV(k)||k.pend).length,0),'in verification queue','#training'],['Certifications to approve',S.reduce((n,x)=>n+(x.certs||[]).filter(c=>c.v==='Pending').length,0),'submitted by students','#training']].map(k=>`<div class="kpi" data-go="${k[3]||'#crm'}" style="cursor:pointer"><small>${k[0]}</small><div class="v">${k[1]}</div><div class="d">${k[2]}</div></div>`).join('')})()}</div>
   <div class="grid g2"><div class="card"><div class="row sp"><h2>Placement funnel, all drives</h2><span class="note">counts are student × drive</span></div>
     ${fr.map((r,i)=>`<div class="fun"><span>${r[0]}</span><div class="bar"><i class="${i===7?'j':''}" style="width:${r[1]/mx*100}%"></i></div><b class="num">${r[1]}</b></div>`).join('')}</div>
    <div class="card"><h2>Needs attention</h2>${att.map(a=>`<div class="att" data-go="${a[2]}"><b class="num">${a[0]}</b><span>${a[1]}</span></div>`).join('')}</div></div>
@@ -346,13 +348,14 @@ function cvText(s,d){const want=d?d.skills.map(k=>k.n):[],vs=ver(s).slice().sort
   'OBJECTIVE',d?`Aspiring ${d.role} seeking to join ${d.co}, bringing verified ${d.skills.map(k=>k.n).join(', ')} proficiency and hands-on project training.`:`Final-year ${s.course} student seeking an entry-level role where verified technical and communication skills add value.`,'',
   'EDUCATION',`${s.course} (${s.batch}) — CGPA ${cgpa(s).toFixed(2)} (${pct(s)}%) after ${s.sg.length} semesters${s.bk?`; ${s.bk} active backlog(s)`:''}`,`Class XII — ${s.xii}%`,`Class X — ${s.x}%`,'',
   'SKILLS',...vs.map(k=>`• ${k.n} — ${k.v}% (${k.auto?'assessed':'institution-verified'}; trained by ${k.src})`)];
-  if(s.tr.length)L.push('','TRAINING & CERTIFICATIONS',...s.tr.map(t=>`• ${t.n}, ${t.by} — ${t.hrs} hrs${t.cert?', certified':''}`));
+  const vc=(s.certs||[]).filter(c=>c.v==='Verified');if(vc.length)L.push('','CERTIFICATIONS',...vc.map(c=>`• ${c.name} — ${c.issuer}${c.certId?', ID '+c.certId:''}${c.end?', '+fmtD(c.end):''}`));
+  if(s.tr.length)L.push('','TRAINING',...s.tr.map(t=>`• ${t.n}, ${t.by} — ${t.hrs} hrs${t.cert?', certified':''}`));
   if(s.ev.length)L.push('','WORKSHOPS & GUEST LECTURES',...s.ev.map(e=>'• '+e));
   if(s.ach.length)L.push('','ACHIEVEMENTS',...s.ach.map(a=>'• '+a));
   return L.join('\n')}
 
 function drawer(){const s=S.find(x=>x.id===UI.sid);if(!s)return;const st=statusAt(s,D.length),o=sumS(s);
-  const T=[['overview','Overview'],['skills','Skills'],['placement','Placement history'],['cv','ATS CV']];let b='';
+  const T=[['overview','Overview'],['skills','Skills'],['certs','Certifications'],['placement','Placement history'],['cv','ATS CV']];let b='';
   if(UI.stab==='overview'){const mx=10;
     b=`<div class="card"><div class="row sp"><h3>Academics</h3><span class="src">Examination</span></div><div class="mini">
       <div><small>Class X</small><b>${s.x}%</b></div><div><small>Class XII</small><b>${s.xii}%</b></div><div><small>CGPA</small><b>${cgpa(s).toFixed(2)}</b></div><div><small>Percentage</small><b>${pct(s)}%</b></div><div><small>Backlogs</small><b style="color:${s.bk?'var(--r)':'inherit'}">${s.bk}</b></div></div>
@@ -368,6 +371,7 @@ function drawer(){const s=S.find(x=>x.id===UI.sid);if(!s)return;const st=statusA
    ${s.sk.map((k,i)=>`<tr><td><b>${esc(k.n)}</b></td><td>${esc(k.src)}</td><td class="num">${k.init}%</td><td class="num">${k.ver!=null?k.ver+'%':needsV(k)?chip('Pending','a'):chip('Not required','')}${k.pend?' '+chip(`New ${k.pend.score}% from ${k.pend.src} pending`,'a'):''}</td>
     <td>${!perm('skill.verify')?'<span class="note">—</span>':`<div class="row" style="flex-wrap:nowrap"><input class="inp" type="number" min="0" max="100" value="${k.ver??k.init}" data-vi="${i}" style="width:82px;min-height:34px;padding:4px 8px" aria-label="Verified % for ${esc(k.n)}"><button class="btn s" data-vs="${i}">${k.ver==null?'Verify':'Revise'}</button></div>`}</td></tr>`).join('')}
    </tbody></table></div><p class="note">Open decision: number of verification levels and who gives final approval.</p></div>`}
+  if(UI.stab==='certs'){b=`<div class="card"><div class="row sp"><h3>Certifications</h3><span class="src">Added by student · Student App</span></div>${(s.certs||[]).map(c=>`<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div class="row sp"><b>${esc(c.name)}</b>${chip(CVL[c.v][0],CVL[c.v][1])}</div><div class="note">${esc(c.issuer)}${c.certId?' · ID '+esc(c.certId):''}${c.end?' · completed '+fmtD(c.end):''}${c.doc?' · '+esc(c.doc):''}</div><div>${c.skills.map(q=>`<span class="chip ${c.v==='Verified'?'g':''}">${esc(q.n)}${c.v==='Verified'?' '+(c.lv[q.n]??'—')+'%':q.score!=null?' · '+q.score+'% on certificate':''}</span>`).join('')}</div>${c.v==='Rejected'?`<div class="note" style="color:var(--r)">Returned: ${esc(c.reason)}</div>`:''}${c.v==='Verified'?`<div class="note">Verified by ${esc(c.by)} on ${fmtD(c.vAt)}</div>`:''}</div>`).join('')||'<p class="note">No certifications added yet.</p>'}${(s.certs||[]).some(c=>c.v==='Pending')?'<p class="note">Approve pending ones under Training → Certifications.</p>':''}</div>`}
   if(UI.stab==='placement'){const rows=D.map((d,i)=>{const ap=d.apps[s.id],e=elig(s,d,i);if(e.out)return'';return`<tr><td class="nm"><b>${esc(d.co)}</b><small>${esc(d.role)} · ${fmtD(d.date)}</small></td><td>${ap?chip(apState(d,ap)):e.ok?chip('Eligible, not applied',''):`<span class="note">Not eligible: ${e.R.map(esc).join('; ')}</span>`}</td><td>${ap&&ap.ol?`<span class="note">${esc(ap.ol)}</span>`:''}</td></tr>`}).join('');
     b=`<div class="card"><div class="row sp"><h3>Drives in scope</h3>${chip(o)}</div><div class="scroll"><table class="t stack"><thead><tr><th>Drive</th><th>Outcome</th><th>Offer letter</th></tr></thead><tbody>${rows||'<tr><td>No drives for this course yet.</td></tr>'}</tbody></table></div></div>`}
   if(UI.stab==='cv'){const d=D.find(x=>x.id===UI.cvd),key=UI.cvd||'base',txt=s.cv[key]??cvText(s,d),pend=s.sk.filter(k=>needsV(k));
@@ -656,10 +660,24 @@ function genTraining(){
     mk('PG4','Embedded C Crash Course','TP2',['Embedded C'],['B.Tech ECE'],5,0,'2026-12-15','2027-01-12',60,0,false,false,false)];
   for(const [id,b] of Object.entries(p1.batch))if(attPct(p1,b)>=p1.minAtt)applyResult(p1,S.find(x=>x.id===id),b);
   TR.events=GL.map((full,i)=>{const att=S.filter(x=>x.ev.includes(full)).map(x=>x.id),reg=[...new Set([...att,...S.filter(x=>!att.includes(x.id)&&rnd()<.18).map(x=>x.id)])];
-    return{id:'E'+(i+1),t:full.split(':')[0],name:full.split(': ')[1],full,date:addD(-ri(10,120)),by:pick(['Industry expert','Alumni speaker','T&P Office']),reg,att}}).sort((a,b)=>b.date.localeCompare(a.date))}
+    return{id:'E'+(i+1),t:full.split(':')[0],name:full.split(': ')[1],full,date:addD(-ri(10,120)),by:pick(['Industry expert','Alumni speaker','T&P Office']),reg,att}}).sort((a,b)=>b.date.localeCompare(a.date));seedCerts()}
+const CVL={Pending:['Awaiting approval','a'],'In progress':['Doing','o'],Verified:['Verified','g'],Rejected:['Rejected','r']};
+const CREJ=['Document unclear or incomplete','Certificate ID could not be validated','Name on certificate does not match','Course does not cover the skill claimed','Other'];
+function approveCert(x,c,lv,silent,by){c.v='Verified';c.by=by||who().n;c.vAt=TODAY;c.lv=lv;c.reason='';
+  c.skills.forEach(q=>{const v=lv[q.n];if(v==null)return;const k=x.sk.find(y=>y.n===q.n);if(!k)x.sk.push({n:q.n,src:c.issuer,init:q.score??v,ver:v,cert:c.id});else if(k.ver==null||v>k.ver){k.ver=v;k.init=q.score??k.init;k.src=c.issuer;k.cert=c.id;delete k.pend}});
+  syncSk();if(!silent)notify('Certification verified',1,`${x.name} — ${c.name}`)}
+function seedCerts(){S.forEach(x=>x.certs=[]);
+  const CN=[['Programming in Java','NPTEL',['Java'],'NPTEL24CS'],['Python for Everybody','Coursera',['Python'],'CRS-PY'],['AWS Cloud Practitioner','Amazon Web Services',['Cloud Computing'],'AWS-CP'],['Google Data Analytics','Coursera (Google)',['SQL','Excel'],'GDA'],['React Basics','Meta via Coursera',['React'],'META-RB'],['Digital Marketing Fundamentals','Google Digital Garage',['Sales','Communication'],'GDG'],['GMP Essentials','Pharma Skills Council',['GMP','Quality Control'],'PSC-GMP'],['Embedded C Programming','NPTEL',['Embedded C'],'NPTEL24EC']];
+  const plan=['Pending','Pending','Pending','Pending','Pending','Pending','Pending','In progress','In progress','Verified','Verified','Verified','Rejected','Rejected'];let n=0;
+  for(const x of S){if(n>=plan.length)break;if(x.flaky||rnd()<.8)continue;const pool=COURSES[x.course][1],opts=CN.filter(c=>c[2].some(k=>pool.includes(k))||(c[2][0]==='Cloud Computing'&&['CSE','IT','MCA','BCA'].includes(x.dept)));if(!opts.length)continue;
+    const t=pick(opts),v=plan[n++],done=v!=='In progress';
+    const c={id:'CF'+n,name:t[0],issuer:t[1],certId:done?t[3]+'-'+ri(10000,99999):'',st:done?'Completed':'In progress',start:addD(-ri(70,140)),end:done?addD(-ri(5,60)):'',skills:t[2].map(k=>({n:k,score:rnd()<.6?ri(60,92):null})),doc:done?t[0].replace(/[^A-Za-z]+/g,'_')+'_'+x.roll+'.pdf':'',v,reason:'',at:done?addD(-ri(1,4)):addD(-ri(5,20)),by:'',vAt:'',lv:{}};
+    x.certs.push(c);
+    if(v==='Verified'){c.v='Pending';approveCert(x,c,Object.fromEntries(c.skills.map(q=>[q.n,(q.score??70)-ri(0,6)])),true,'Dr. Sunita Rao');c.vAt=addD(-ri(1,3))}
+    if(v==='Rejected'){c.by='Dr. Sunita Rao';c.vAt=addD(-ri(1,3));c.reason=pick(CREJ.slice(0,3))}}}
 
 function training(){const PT=isPartner(),pid=who().partner,tp=!PT,tab=PT?'progs':UI.trTab;
-  const T=PT?[['progs','My programmes']]:[['progs','Programmes'],['events','Workshops & lectures'],['queue','Verification queue'],['demand','Skill demand'],['partners','Partners']];
+  const T=PT?[['progs','My programmes']]:[['progs','Programmes'],['events','Workshops & lectures'],['queue','Verification queue'],['certs','Certifications'],['demand','Skill demand'],['partners','Partners']];
   const progs=TR.progs.filter(p=>!PT||p.pid===pid),Q=[];S.forEach(x=>x.sk.forEach((k,i)=>{if(needsV(k)||k.pend)Q.push({s:x,k,i})}));let body='';
   if(tab==='progs')body=`<div class="scroll"><table class="t stack"><thead><tr><th>Programme</th><th>Partner</th><th>Skills</th><th>Dates</th><th class="num">Batch</th><th>Sessions</th><th>Status</th></tr></thead><tbody>${progs.map(p=>{const st=PSTAT(p);return`<tr class="click" data-go="#prog-${p.id}"><td class="nm"><b>${esc(p.name)}</b><small>${p.courses.length>4?'All courses':p.courses.map(esc).join(' / ')}</small></td><td>${esc(pname(p.pid))}</td><td>${p.skills.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}</td><td class="note" style="white-space:nowrap">${fmtD(p.start)} – ${fmtD(p.end)}</td><td class="num">${Object.keys(p.batch).length}</td><td class="note">${p.held} of ${p.sessions} held</td><td>${chip(st,pTone[st])}</td></tr>`}).join('')||'<tr><td>No programmes assigned.</td></tr>'}</tbody></table></div>
    ${PT?'<p class="note">You see only your own programmes, and only each student\'s name, roll number and course.</p>':!perm('training.add')?'':`<details style="margin-top:14px"><summary>+ New programme</summary><form id="npf" class="fg" style="margin-top:10px">
@@ -681,6 +699,17 @@ function training(){const PT=isPartner(),pid=who().partner,tp=!PT,tab=PT?'progs'
       return{n,src,short,miss:short.filter(x=>g(x)==='missing').length,unv:short.filter(x=>g(x)==='unverified').length,run:TR.progs.filter(p=>!p.published&&p.skills.includes(n))}}).sort((a,b)=>b.short.length-a.short.length);
     body=`<p class="note" style="margin-top:0">Skills asked for by open drives and open company requirements, and how many in-scope students fall short. Unverified students need the verification queue, not more training.</p>
     <div class="scroll"><table class="t stack"><thead><tr><th>Skill</th><th>Needed by</th><th class="num">Students short</th><th>Why</th><th>Programmes running</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.n)}</b></td><td class="note">${r.src.map(x=>esc(x.label)).join(', ')}</td><td class="num">${r.short.length}</td><td>${r.miss?chip(r.miss+' no skill',''):''}${r.unv?chip(r.unv+' unverified','a'):''}${r.short.length-r.miss-r.unv?chip(r.short.length-r.miss-r.unv+' below cut-off','r'):''}</td><td>${r.run.map(p=>`<a href="#prog-${p.id}">${esc(p.name)}</a>`).join(', ')||'<span class="note">None</span>'}</td><td>${r.short.length-r.unv>0&&perm('training.add')?`<button class="btn s" data-plan="${esc(r.n)}">Plan programme</button>`:''}</td></tr>`).join('')||'<tr><td>No open demand.</td></tr>'}</tbody></table></div>`}
+  if(tab==='certs'){const F=UI.cfl||'Pending',all=S.flatMap(x=>(x.certs||[]).map(c=>({x,c}))),L=all.filter(r=>F==='All'||r.c.v===F).sort((a,b)=>(b.c.at||'').localeCompare(a.c.at||'')),cv=perm('cert.verify');
+    body=`<div class="row" style="margin-bottom:12px">${['Pending','In progress','Verified','Rejected','All'].map(k=>`<button class="btn s ${F===k?'p':''}" data-cfl="${k}">${k==='Pending'?'Awaiting approval':k==='In progress'?'Doing':k} · ${k==='All'?all.length:all.filter(r=>r.c.v===k).length}</button>`).join('')}</div>
+    <p class="note" style="margin-top:0">Students add certification courses from the Student App. Approving one adds each skill, at the level you set, to the student's verified record.${cv?'':' View only: the Skill Verifier or T&amp;P Head approves.'}</p>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(360px,100%),1fr))">${L.map(({x,c})=>`<div class="card" style="box-shadow:none;background:var(--soft)" data-cert="${c.id}">
+      <div class="row sp" style="flex-wrap:nowrap;align-items:flex-start"><div class="nm"><b>${esc(c.name)}</b><small>${esc(c.issuer)}${c.certId?' · ID '+esc(c.certId):''}</small></div>${chip(CVL[c.v][0],CVL[c.v][1])}</div>
+      <p class="note" style="margin:6px 0">${esc(x.name)} · ${x.roll} · ${esc(x.course)}<br>${c.end?'Completed '+fmtD(c.end):'Started '+(c.start?fmtD(c.start):'—')} · ${c.v==='In progress'?'saved':'submitted'} ${fmtD(c.at)}</p>
+      ${c.doc?`<button class="btn s" data-cdoc="${esc(c.doc)}" title="${esc(c.doc)}">View certificate</button>`:''}
+      <div class="scroll"><table class="t" style="margin-top:8px"><thead><tr><th>Skill</th><th class="num">On certificate</th><th class="num">${c.v==='Verified'?'Verified level':'Current verified'}</th>${c.v==='Pending'&&cv?'<th>Set level</th>':''}</tr></thead><tbody>${c.skills.map(q=>{const k=x.sk.find(y=>y.n===q.n);return`<tr><td>${esc(q.n)}${ALLSK.includes(q.n)?'':' '+chip('new skill','o')}</td><td class="num">${q.score!=null?q.score+'%':'—'}</td><td class="num">${c.v==='Verified'?(c.lv[q.n]??'—')+'%':k&&k.ver!=null?k.ver+'%':'—'}</td>${c.v==='Pending'&&cv?`<td><input class="inp" type="number" min="0" max="100" value="${q.score??''}" placeholder="%" data-clv="${c.id}|${esc(q.n)}" style="width:84px;min-height:34px;padding:4px 8px" aria-label="Verified level for ${esc(q.n)}"></td>`:''}</tr>`}).join('')}</tbody></table></div>
+      ${c.v==='Rejected'?`<p class="note" style="color:var(--r);margin-bottom:0">Rejected by ${esc(c.by)}: ${esc(c.reason)}</p>`:''}${c.v==='Verified'?`<p class="note" style="margin-bottom:0">Verified by ${esc(c.by)} on ${fmtD(c.vAt)}</p>`:''}
+      ${c.v==='Pending'&&cv?`<div class="row" style="margin-top:10px"><button class="btn s p" data-cok="${x.id}|${c.id}">Approve</button><select class="inp" data-crs="${c.id}" style="width:auto;min-height:34px;padding:4px 8px" aria-label="Rejection reason">${CREJ.map(r=>`<option>${r}</option>`).join('')}</select><button class="btn s" data-cno="${x.id}|${c.id}">Reject</button></div>`:''}
+     </div>`).join('')||'<p class="note">Nothing here.</p>'}</div>`}
   if(tab==='events'){const ev=TR.events,tp_=perm('event.edit');
     body=`<div class="scroll"><table class="t stack"><thead><tr><th>Date</th><th>Type</th><th>Title</th><th>Speaker</th><th class="num">Registered</th><th class="num">Attended</th><th class="num">Attendance</th></tr></thead><tbody>${ev.map(e=>`<tr class="click" data-ev="${e.id}"><td style="white-space:nowrap">${fmtD(e.date)}</td><td>${chip(e.t,'')}</td><td><b>${esc(e.name)}</b></td><td class="note">${esc(e.by)}</td><td class="num">${e.reg.length}</td><td class="num">${e.att.length}</td><td class="num">${e.reg.length?Math.round(e.att.length/e.reg.length*100)+'%':'—'}</td></tr>
      ${UI.evOpen===e.id?`<tr><td colspan="7" style="background:var(--soft)"><div class="row sp" style="margin:4px 0 10px"><b>Roster · ${e.reg.length} registered</b>${tp_?`<div class="row"><select class="inp" id="evc" style="width:auto;min-height:34px;padding:4px 8px">${Object.keys(COURSES).map(c=>`<option>${c}</option>`).join('')}</select><button class="btn s" data-evreg="${e.id}">Register whole course</button></div>`:''}</div>
@@ -691,11 +720,17 @@ function training(){const PT=isPartner(),pid=who().partner,tp=!PT,tab=PT?'progs'
    ${perm('partner.add')?`<details style="margin-top:14px"><summary>+ Register partner</summary><form id="tpf" class="fg" style="margin-top:10px"><label class="f">Partner name<input class="inp" name="n" required></label><label class="f">Type<select class="inp" name="type"><option>External</option><option>Internal</option></select></label><label class="f">Contact person<input class="inp" name="ct"></label><label class="f">Mobile<input class="inp" name="ph" inputmode="tel"></label><div style="align-self:end"><button class="btn p" type="submit">Register</button></div></form></details>`:''}
    <p class="note">Partner logins see only their own programmes, and only each student's name, roll number and course. Marks, contact details and conduct stay hidden.</p>`;
   V.innerHTML=`<div class="top"><div><h1>Training</h1><p class="sub">${PT?`Signed in as ${esc(who().n)}, ${esc(pname(pid))}.`:'Programmes, partners and skill verification. Completed training feeds student skills and drive eligibility.'}</p></div></div>
-  ${PT?'':`<div class="kpis">${[['Programmes',TR.progs.length],['Ongoing',TR.progs.filter(p=>PSTAT(p)==='Ongoing').length],['Results to publish',TR.progs.filter(p=>p.submitted&&!p.published).length],['Students in training',new Set(TR.progs.filter(p=>!p.published).flatMap(p=>Object.keys(p.batch))).size],['Verifications pending',Q.length]].map(k=>`<div class="kpi"><small>${k[0]}</small><div class="v">${k[1]}</div></div>`).join('')}</div>`}
+  ${PT?'':`<div class="kpis">${[['Programmes',TR.progs.length],['Ongoing',TR.progs.filter(p=>PSTAT(p)==='Ongoing').length],['Results to publish',TR.progs.filter(p=>p.submitted&&!p.published).length],['Certifications to approve',S.reduce((n,x)=>n+(x.certs||[]).filter(c=>c.v==='Pending').length,0)],['Students in training',new Set(TR.progs.filter(p=>!p.published).flatMap(p=>Object.keys(p.batch))).size],['Verifications pending',Q.length]].map(k=>`<div class="kpi"><small>${k[0]}</small><div class="v">${k[1]}</div></div>`).join('')}</div>`}
   <div class="card">${T.length>1?`<div class="tabs" style="margin:-8px 0 14px">${T.map(t=>`<button data-tt="${t[0]}" class="${tab===t[0]?'on':''}">${t[1]}</button>`).join('')}</div>`:''}${body}</div>`;
   const on=(sel,fn)=>V.querySelectorAll(sel).forEach(fn);
   on('[data-tt]',b=>b.onclick=()=>{UI.trTab=b.dataset.tt;training()});
   on('[data-go]',el=>el.onclick=()=>location.hash=el.dataset.go);
+  on('[data-cfl]',b=>b.onclick=()=>{UI.cfl=b.dataset.cfl;training()});
+  on('[data-cdoc]',b=>b.onclick=()=>toast(`Opens ${b.dataset.cdoc} in the document viewer.`));
+  on('[data-cok]',b=>b.onclick=()=>{const[sid,cid]=b.dataset.cok.split('|'),x=S.find(y=>y.id===sid),c=x.certs.find(y=>y.id===cid),lv={};let miss=0;
+    V.querySelectorAll(`[data-clv^="${cid}|"]`).forEach(el=>{const n=el.dataset.clv.slice(cid.length+1);if(el.value==='')miss++;else lv[n]=cl(Math.round(+el.value),0,100)});
+    if(miss)return toast('Set a verified level for every skill before approving.');approveCert(x,c,lv);toast(`${c.name} verified. ${Object.keys(lv).join(', ')} added to ${x.name}'s skills.`);rerender()});
+  on('[data-cno]',b=>b.onclick=()=>{const[sid,cid]=b.dataset.cno.split('|'),x=S.find(y=>y.id===sid),c=x.certs.find(y=>y.id===cid);c.v='Rejected';c.reason=V.querySelector(`[data-crs="${cid}"]`).value;c.by=who().n;c.vAt=TODAY;notify('Certification returned',1,`${x.name} — ${c.name}: ${c.reason}`);toast(`Returned to ${x.name} with the reason. They can fix it and resubmit.`);rerender()});
   const syncEv=x=>{x.ev=TR.events.filter(e=>e.att.includes(x.id)).map(e=>e.full)};
   on('[data-ev]',el=>el.onclick=()=>{UI.evOpen=UI.evOpen===el.dataset.ev?null:el.dataset.ev;training()});
   on('[data-ea]',b=>b.onclick=e=>{e.stopPropagation();const[eid,sid,v]=b.dataset.ea.split('|'),ev=TR.events.find(x=>x.id===eid);ev.att=ev.att.filter(x=>x!==sid);if(v==='1')ev.att.push(sid);syncEv(S.find(x=>x.id===sid));rerender()});
@@ -816,6 +851,7 @@ const REPORTS=[
  ['r18','Company-wise Placement Analysis','Analysis',()=>{const has=new Set(RX().map(x=>x.id));return{cols:['Company','Drives','Highest package (LPA)','Applied','Appeared','Selected','Offers','Joined'],
    rows:[...new Set(D.map(d=>d.co))].map(co=>{const ds=D.filter(d=>d.co===co),A=ds.flatMap(d=>Object.entries(d.apps).filter(([id])=>has.has(id)).map(([,a])=>a));return[co,ds.length,Math.max(...ds.map(d=>d.pkg)),A.length,A.filter(a=>a.att).length,A.filter(cleared).length,A.filter(a=>cleared(a)&&a.ol).length,A.filter(a=>a.join==='Joined').length]})}}],
  ['r19','Overall Placement Summary','Analysis',()=>{const m=metrics(RX());return{cols:['Measure','Value'],rows:[['Session','2026–27'],['Department',UI.rdept],['Final-year students',m.n],['Eligible for at least one drive',m.eany],['Applied to at least one drive',m.reg],['Placement drives',D.length],['Students selected',m.sel],['Offer letters',m.ol],['NOCs issued',m.noc],['Joined',m.jn],['Placement rate',m.rate+'% of '+m.base],['Registered companies',CO.length],['Active MOUs',CO.filter(c=>c.mou.st==='Active'&&daysTo(c.mou.end)>=0).length],['Training programmes',TR.progs.length],['Workshops & guest lectures',TR.events.length]]}}]];
+REPORTS.splice(3,0,['r20','Certification Report','Students & skills',()=>({cols:['Student','Roll no.','Course','Certification','Issued by','Certificate ID','Completed','Skills','Status','Verified levels','Checked by','Reason'],rows:RX().flatMap(x=>(x.certs||[]).map(c=>[x.name,x.roll,x.course,c.name,c.issuer,c.certId,c.end,c.skills.map(q=>q.n).join('; '),CVL[c.v][0],c.v==='Verified'?Object.entries(c.lv).map(([k,v])=>k+' '+v+'%').join('; '):'',c.by,c.reason]))})]);
 const csvOf=(cols,rows)=>[cols,...rows].map(r=>r.map(v=>{v=String(v??'');return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n');
 function reports(){let R_=REPORTS.find(r=>r[0]===UI.rep)||REPORTS[0];const out=R_[3](),groups=[...new Set(REPORTS.map(r=>r[2]))];
   V.innerHTML=`<div class="top"><div><h1>Reports</h1><p class="sub">19 reports built live from drives, students, CRM and training data. Session 2026–27.</p></div></div>
@@ -836,7 +872,7 @@ function reports(){let R_=REPORTS.find(r=>r[0]===UI.rep)||REPORTS[0];const out=R
 /* ---------- roles & permissions ---------- */
 const FEAT=[['Overview','Dashboard',{v:[['dash.view','View placement dashboard']]}],
  ['Students','Student 360',{v:[['stu.view','View student profiles']],e:[['stu.cv','Edit & tailor CVs']]}],
- ['Students','Skills',{v:[['skill.view','View skill records']],e:[['skill.verify','Verify or revise skill scores']]}],
+ ['Students','Skills',{v:[['skill.view','View skill records']],e:[['skill.verify','Verify or revise skill scores']],m:[['cert.verify','Approve or reject certifications']]}],
  ['Placement','Placement drives',{v:[['drive.view','View drives']],a:[['drive.add','Create drive']],e:[['drive.edit','Manage applications, attendance, rounds & offers']],m:[['drive.notify','Notify students & share profiles']]}],
  ['Placement','Compliance',{v:[['compliance.view','View restrictions']],m:[['compliance.lift','Lift restrictions']]}],
  ['Placement','Policies',{v:[['policy.view','View policies']],e:[['policy.edit','Change placement policy']]}],
@@ -847,16 +883,16 @@ const FEAT=[['Overview','Dashboard',{v:[['dash.view','View placement dashboard']
  ['Insights','Reports',{v:[['reports.view','View reports']],m:[['reports.export','Export CSV']]}],
  ['Insights','Communication',{v:[['comms.view','View outbox']],e:[['comms.edit','Edit channels & templates']]}],
  ['Administration','Roles & permissions',{v:[['roles.view','View roles']],e:[['roles.edit','Edit roles']]}],
- ['Student App','Placements in the app',{v:[['app.view','Open Placements section']],e:[['app.apply','Apply or withdraw']],m:[['app.cv','View own CV'],['app.offer','View offer letter']]}]];
+ ['Student App','Placements in the app',{v:[['app.view','Open Placements section']],a:[['app.cert','Add certifications']],e:[['app.apply','Apply or withdraw']],m:[['app.cv','View own CV'],['app.offer','View offer letter']]}]];
 const ALLP=FEAT.flatMap(f=>Object.values(f[2]).flat().map(x=>x[0]));
 const PCOLS=[['v','View'],['a','Add'],['e','Edit'],['d','Delete'],['m','Misc']];
 const ROLES=[['head','T&P Head'],['staff','T&P Staff'],['verifier','Skill Verifier'],['partner','Training Partner'],['faculty','Faculty'],['student','Student (app)']];
 function genRoles(){const all=ALLP.filter(c=>!c.startsWith('app.'));return{p:{
-  staff:all.filter(c=>!['policy.edit','roles.view','roles.edit','comms.edit','crm.all','crm.reassign','crm.team','skill.verify','compliance.lift','partner.add'].includes(c)),
-  verifier:['dash.view','stu.view','skill.view','skill.verify','training.view','reports.view'],
+  staff:all.filter(c=>!['policy.edit','roles.view','roles.edit','comms.edit','crm.all','crm.reassign','crm.team','skill.verify','cert.verify','compliance.lift','partner.add'].includes(c)),
+  verifier:['dash.view','stu.view','skill.view','skill.verify','cert.verify','training.view','reports.view'],
   partner:['training.view','training.edit','training.score'],
   faculty:['stu.view','skill.view','training.view','training.edit','training.score','event.view','event.edit'],
-  student:['app.view','app.apply','app.cv','app.offer']},log:[]}}
+  student:['app.view','app.cert','app.apply','app.cv','app.offer']},log:[]}}
 function roles(){const ed=perm('roles.edit'),r=UI.role,locked=r==='head',has=c=>locked||RL.p[r].includes(c),users=STAFF.filter(x=>x.role===r),dis=!ed||locked?'disabled':'';
   const tot=ALLP.length,sel=ALLP.filter(has).length,codes=f=>Object.values(f[2]).flat().map(x=>x[0]),colCodes=k=>FEAT.flatMap(f=>(f[2][k]||[]).map(x=>x[0]));
   const st=cs=>!cs.length?'':cs.every(has)?'checked':cs.some(has)?'data-ind="1"':'';let last='';
@@ -882,6 +918,7 @@ function stuNotifs(x){const N=[];D.forEach((d,i)=>{const ap=d.apps[x.id];if(d.st
   x.cvlog.forEach(l=>N.push([TODAY,'CV updated','The T&P office updated your CV.']));
   TR.progs.filter(p=>p.published&&p.batch[x.id]&&attPct(p,p.batch[x.id])>=p.minAtt).forEach(p=>N.push([p.pubDate||p.end,'Training',`${p.name} completed. Your skill record is updated.`]));
   TR.events.filter(e=>e.reg.includes(x.id)).forEach(e=>N.push([e.date,'Event',`You are registered for ${e.name}.`]));
+  (x.certs||[]).forEach(c=>{if(c.v==='Verified')N.push([c.vAt,'Certification verified',`${c.name} is verified. ${c.skills.map(q=>q.n).join(', ')} added to your skills.`]);if(c.v==='Rejected')N.push([c.vAt,'Certification returned',`${c.name}: ${c.reason}. Fix it and resubmit.`])});
   return N.sort((a,b)=>b[0].localeCompare(a[0]))}
 function appPage(){if(!UI.asid){const c=S.find(x=>D.some((d,i)=>d.stage==='open'&&elig(x,d,i).ok&&!d.apps[x.id]))||S[0];UI.asid=c.id}
   const x=S.find(y=>y.id===UI.asid),can=c=>(RL.p.student||[]).includes(c),scr=UI.ascr,ac=(t,c)=>`<span class="ac ${c||''}">${esc(t)}</span>`;
@@ -908,8 +945,24 @@ function appPage(){if(!UI.asid){const c=S.find(x=>D.some((d,i)=>d.stage==='open'
     else inner=`<div class="acard"><b>My skills</b>${x.sk.map(k=>`<div class="aline" style="margin-top:8px"><span>${esc(k.n)}</span>${k.ver!=null?ac('Verified '+k.ver+'%','g'):needsV(k)?ac('Awaiting verification','a'):ac('Assessed '+k.init+'%','')}</div>`).join('')}</div>
       <div class="acard"><b>Training</b>${x.tr.map(t=>`<div class="anote" style="margin-top:6px">${esc(t.n)} · ${esc(t.by)}${t.cert?' · certified':''}</div>`).join('')||'<div class="anote">None yet</div>'}</div>
       <div class="acard"><b>Workshops &amp; lectures</b>${x.ev.map(e=>`<div class="anote" style="margin-top:6px">${esc(e)}</div>`).join('')||'<div class="anote">None yet</div>'}</div>
+      <div class="acard"><div class="aline"><b>My certifications</b>${can('app.cert')?'<button class="abtn o" data-cnew="1" style="padding:6px 14px;min-height:34px">+ Add</button>':''}</div>
+       ${(x.certs||[]).map(c=>`<div style="padding:10px 0 2px;border-top:1px solid #eef0f4;margin-top:10px"><div class="aline"><b style="font-size:14px">${esc(c.name)}</b>${ac(CVL[c.v][0],CVL[c.v][1])}</div><div class="anote">${esc(c.issuer)}${c.end?' · '+fmtD(c.end):''}</div><div>${c.skills.map(q=>ac(q.n+(c.v==='Verified'&&c.lv[q.n]!=null?' '+c.lv[q.n]+'%':''),c.v==='Verified'?'g':'')).join('')}</div>
+         ${c.v==='Rejected'?`<div class="anote" style="color:#b42318;margin-top:4px">Returned: ${esc(c.reason)}</div>`:''}${(c.v==='In progress'||c.v==='Rejected')&&can('app.cert')?`<button class="abtn o" data-cedit="${c.id}" style="margin-top:8px;padding:6px 14px;min-height:34px">${c.v==='Rejected'?'Fix and resubmit':'Mark completed'}</button>`:''}</div>`).join('')||'<div class="anote" style="margin-top:6px">Add a certification course you are doing or have finished.</div>'}</div>
       <button class="abtn" data-as="cv" ${can('app.cv')?'':'disabled'}>View my CV</button>`;
     body=`<div class="apad"><div class="aseg">${T.map(t=>`<button class="${UI.atab===t[0]?'on':''}" data-at="${t[0]}">${t[1]}</button>`).join('')}</div>${inner}</div>`}
+  if(scr==='cadd'){const f=UI.cf;title=f.edit?'Update certification':'Add certification';back='place';const sel=new Set(f.skills.map(q=>q.n)),opts=[...new Set([...ALLSK,...f.skills.map(q=>q.n)])],done=f.st==='Completed';
+    body=`<div class="apad"><div class="acard" style="display:grid;gap:12px">
+      <label class="af">Course or certification name<input class="ain" id="cf-name" data-cf="name" value="${esc(f.name)}" placeholder="e.g. Programming in Java"></label>
+      <label class="af">Issued by<input class="ain" id="cf-iss" data-cf="issuer" value="${esc(f.issuer)}" placeholder="e.g. NPTEL, Coursera, AWS"></label>
+      <label class="af">Status<select class="ain" id="cf-st" data-cf="st"><option ${done?'':'selected'}>In progress</option><option ${done?'selected':''}>Completed</option></select></label>
+      <div class="pst" style="grid-template-columns:1fr 1fr;margin:0"><label class="af" style="background:none;padding:0">Started<input class="ain" type="date" id="cf-start" data-cf="start" value="${esc(f.start)}" max="${TODAY}"></label>${done?`<label class="af" style="background:none;padding:0">Completed on<input class="ain" type="date" id="cf-end" data-cf="end" value="${esc(f.end)}" max="${TODAY}"></label>`:''}</div>
+      ${done?`<label class="af">Certificate ID<input class="ain" id="cf-id" data-cf="certId" value="${esc(f.certId)}" placeholder="As printed on the certificate"></label>
+      <div class="af">Certificate document<div class="aline">${f.doc?`<span style="color:#1d2433;font-weight:400">${esc(f.doc)}</span>`:'<span style="font-weight:400">PDF or image</span>'}<label class="abtn o" style="display:inline-flex;align-items:center;padding:6px 14px;min-height:34px">${f.doc?'Replace':'Upload'}<input type="file" id="cf-doc" accept=".pdf,image/*" hidden></label></div></div>`:'<p class="anote">Save it now and mark it completed when you have the certificate. Only completed courses go for approval.</p>'}</div>
+     <div class="acard"><b>Skills learnt</b><p class="anote" style="margin:4px 0 8px">Pick every skill this course taught. Add your score if the certificate shows one.</p>
+      <div>${opts.map(n=>`<button type="button" class="ac ${sel.has(n)?'o':''}" data-cfs="${esc(n)}" style="border:0;cursor:pointer;padding:6px 10px;font-size:12px">${sel.has(n)?'✓ ':''}${esc(n)}</button>`).join('')}</div>
+      <div class="aline" style="margin-top:10px;gap:8px"><input class="ain" id="cf-new" placeholder="Skill not in the list" style="flex:1;min-width:0"><button class="abtn o" id="cf-add" style="padding:6px 14px;min-height:40px">Add</button></div>
+      ${f.skills.map(q=>`<div class="aline" style="margin-top:10px"><span>${esc(q.n)}</span><input class="ain" type="number" min="0" max="100" placeholder="Score %" data-cfsc="${esc(q.n)}" value="${q.score??''}" style="width:110px" aria-label="Score for ${esc(q.n)}"></div>`).join('')}</div>
+     <button class="abtn" id="cf-save">${done?'Submit for approval':'Save as in progress'}</button><button class="abtn o" data-as="place">Cancel</button></div>`}
   if(scr==='cv'){title='My CV';back='place';body=`<div class="apad"><div class="acv">${esc(x.cv.base??cvText(x))}</div>${x.cvlog.length?`<p class="anote">Updated by T&amp;P: ${esc(x.cvlog[0])}</p>`:''}<button class="abtn o" data-req="1">Request a correction</button></div>`}
   if(scr==='notif'){title='Notifications';back='home';body=`<div class="apad">${N.map(n=>`<div class="acard"><div class="aline"><b>${esc(n[1])}</b><small>${n[0]?fmtD(n[0]):''}</small></div><div class="anote" style="margin-top:4px;color:#3b4252">${esc(n[2])}</div></div>`).join('')||'<div class="acard"><small>No notifications.</small></div>'}</div>`}
   V.innerHTML=`<div class="top"><div><h1>Student App</h1><p class="sub">The placement section as students see it on their phones. It follows the Student role in Roles &amp; permissions.</p></div></div>
@@ -927,6 +980,18 @@ function appPage(){if(!UI.asid){const c=S.find(x=>D.some((d,i)=>d.stage==='open'
   on('[data-nav]',b=>b.onclick=()=>{if(b.dataset.nav==='0'){UI.ascr='home';appPage()}else toast('Existing app section, unchanged by this module.')});
   on('[data-ap]',b=>b.onclick=()=>{const d=D.find(y=>y.id===b.dataset.ap);if(d.apps[x.id]){delete d.apps[x.id];toast(`Application to ${d.co} withdrawn.`)}else{d.apps[x.id]=newApp(d);toast(`Applied to ${d.co}. It now shows in the drive's Applications step.`)}save();appPage()});
   on('[data-ol]',b=>b.onclick=()=>toast(`Opens ${b.dataset.ol} in the app's PDF viewer.`));
+  on('[data-cnew]',b=>b.onclick=()=>{UI.cf={name:'',issuer:'',certId:'',st:'Completed',start:'',end:TODAY,skills:[],doc:''};UI.ascr='cadd';appPage()});
+  on('[data-cedit]',b=>b.onclick=()=>{const c=x.certs.find(y=>y.id===b.dataset.cedit);UI.cf={...JSON.parse(JSON.stringify(c)),st:'Completed',end:c.end||TODAY,edit:c.id};UI.ascr='cadd';appPage()});
+  on('[data-cf]',el=>{const h=()=>{UI.cf[el.dataset.cf]=el.value;if(el.dataset.cf==='st')appPage()};el.oninput=h;el.onchange=h});
+  on('[data-cfs]',b=>b.onclick=()=>{const n=b.dataset.cfs,f=UI.cf;f.skills=f.skills.some(q=>q.n===n)?f.skills.filter(q=>q.n!==n):[...f.skills,{n,score:null}];appPage()});
+  const cfa=$('#cf-add');if(cfa)cfa.onclick=()=>{const v=$('#cf-new').value.trim().replace(/\s+/g,' ');if(!v)return;const m=ALLSK.find(k=>k.toLowerCase()===v.toLowerCase())||v;if(!UI.cf.skills.some(q=>q.n===m))UI.cf.skills.push({n:m,score:null});appPage()};
+  on('[data-cfsc]',el=>{el.oninput=el.onchange=()=>{const q=UI.cf.skills.find(y=>y.n===el.dataset.cfsc);if(q)q.score=el.value===''?null:cl(Math.round(+el.value),0,100)}});
+  const cfd=$('#cf-doc');if(cfd)cfd.onchange=()=>{const fl=cfd.files[0];if(fl){UI.cf.doc=fl.name;appPage()}};
+  const cfs=$('#cf-save');if(cfs)cfs.onclick=()=>{const f=UI.cf,done=f.st==='Completed';if(!f.name.trim()||!f.issuer.trim())return toast('Add the course name and who issued it.');if(!f.skills.length)return toast('Pick at least one skill this course taught.');
+    if(done){if(!f.end)return toast('Add the completion date.');if(!(f.certId||'').trim())return toast('Add the certificate ID.');if(!f.doc)return toast('Upload the certificate document.')}
+    const c={id:f.edit||nid('CF'),name:f.name.trim(),issuer:f.issuer.trim(),certId:done?f.certId.trim():'',st:f.st,start:f.start,end:done?f.end:'',skills:f.skills,doc:done?f.doc:'',v:done?'Pending':'In progress',reason:'',at:TODAY,by:'',vAt:'',lv:{}};
+    x.certs=x.certs||[];const i=x.certs.findIndex(y=>y.id===c.id);if(i>=0)x.certs.splice(i,1);x.certs.unshift(c);save();UI.cf=null;UI.ascr='place';UI.atab='me';
+    toast(done?'Submitted. The approver will check it and verify your skills.':'Saved. Mark it completed when you have the certificate.');appPage()};
   on('[data-req]',b=>b.onclick=()=>toast('Correction request sent to the T&P office.'))}
 
 /* ---------- guided tour ---------- */
@@ -935,7 +1000,7 @@ const tq=sel=>typeof sel==='string'?document.querySelector(sel):sel;
 function placeSpot(){const sp=$('#tspot');const el=TOUR&&TOUR.spot&&tq(TOUR.spot);if(!el||!el.isConnected||!el.getClientRects().length){sp.hidden=true;return}const r=el.getBoundingClientRect();Object.assign(sp.style,{left:r.left-6+'px',top:r.top-6+'px',width:r.width+12+'px',height:r.height+12+'px'});sp.hidden=false}
 function spot(sel){if(!TOUR)return;TOUR.spot=sel;const el=sel&&tq(sel);if(!el){$('#tspot').hidden=true;return}el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});setTimeout(placeSpot,380)}
 addEventListener('scroll',placeSpot,true);addEventListener('resize',placeSpot);
-async function go(h){if(TOUR)TOUR.spot=null;placeSpot();if(location.hash.slice(1)===h)route();else location.hash=h;await sleep(450)}
+async function go(h){closeS();if(TOUR)TOUR.spot=null;placeSpot();if(location.hash.slice(1)===h)route();else location.hash=h;await sleep(450)}
 async function tap(sel,wait=450){const el=tq(sel);if(!el)return false;spot(el);await sleep(700);el.click();await sleep(wait);return true}
 async function typeIn(sel,text){const el=tq(sel);if(!el)return;spot(el);await sleep(450);el.focus();el.value='';for(const ch of String(text)){el.value+=ch;el.dispatchEvent(new Event('input',{bubbles:true}));await sleep(TSPD)}el.dispatchEvent(new Event('change',{bubbles:true}));el.blur();await sleep(250)}
 async function pick_(sel,val){const el=tq(sel);if(!el)return;spot(el);await sleep(600);el.value=val;el.dispatchEvent(new Event('change',{bubbles:true}));await sleep(450)}
@@ -1000,6 +1065,13 @@ const TOURS=[
   run:async()=>{await tap('#submit',600);await tap('#publish',700);spot('#view .card')}},
  {c:'Train & verify',who:'Skill Verifier',link:'#training',t:'Approve in the verification queue',d:'The verifier approves each score as assessed or revises it. Approved skills count for drive eligibility at once, which closes the loop back to placement.',
   run:async()=>{UI.trTab='queue';UI.qsk='SQL';await go('training');await tap('[data-qa]',700);spot('#view > .card:last-of-type')}},
+ {c:'Train & verify',who:'Student · Student App',link:'#app',t:'A student adds a certification',
+  d:()=>`${(TH()||{name:'The student'}).name.split(' ')[0]} finished an AWS course outside college and adds it in the Student App with the certificate ID, the document and the skill it taught. "Cloud Computing" is not in the skill list yet, so it is added by name. A course still in progress can be saved too, but only completed ones go for approval.`,
+  run:async()=>{UI.asid=TOUR.hero;UI.ascr='place';UI.atab='me';await go('app');await tap('.phone [data-cnew]',500);
+    await typeIn('#cf-name','AWS Cloud Practitioner');await typeIn('#cf-iss','Amazon Web Services');await typeIn('#cf-id','AWS-CP-48213');
+    UI.cf.doc='AWS_Cloud_Practitioner.pdf';appPage();await sleep(500);await typeIn('#cf-new','Cloud Computing');await tap('#cf-add',500);await typeIn('[data-cfsc="Cloud Computing"]','82');spot('.phone');await sleep(900);await tap('#cf-save',700);const sc=$('.phone .ascr');if(sc)sc.scrollTop=sc.scrollHeight;spot('.phone')}},
+ {c:'Train & verify',who:'Skill Verifier · Training',link:'#training',t:'The approver verifies the certification',d:'The approver checks the document and certificate ID, sets a verified level for each skill and approves. The skill goes straight into the student\'s record with the issuer as its source, so it counts for drive eligibility and appears on the CV. A wrong document is returned with a reason the student sees.',
+  run:async()=>{UI.trTab='certs';UI.cfl='Pending';await go('training');const c=TH().certs[0];spot(`[data-cert="${c.id}"]`);await sleep(1300);await typeIn(`[data-clv="${c.id}|Cloud Computing"]`,'78');await tap(`[data-cok="${TOUR.hero}|${c.id}"]`,700);openS(TOUR.hero);await sleep(500);await tap('[data-st=certs]',500);spot('#drawer .db')}},
  {c:'Oversight',who:'T&P Head · Communication',link:'#comms',t:'Every message in one outbox',d:'Drive announcements, round schedules, offer letters and training results are all logged with recipients and channels. Templates and channels are set here.',
   run:async()=>{await go('comms');spot('#view > .card:last-of-type')}},
  {c:'Oversight',who:'T&P Head · Reports',link:'#reports',t:'Reports with export',d:'All 19 reports are built live from the same data, with department filters and CSV export. This is the overall placement summary.',
@@ -1028,7 +1100,7 @@ async function tstep(k){if(!TOUR||TOUR.busy)return;TOUR.i=k;if(k>=TOURS.length){
   if(TOUR.auto){const d=typeof s.d==='function'?s.d():s.d;await sleep(2200+d.length*20);if(TOUR&&TOUR.auto&&TOUR.i===k&&!TOUR.busy)tstep(k+1)}}
 function startTour(){if(TOUR)return;const backup=JSON.stringify({S,D,P,CO,TR,CM,RL});try{localStorage.setItem('tp-tour-backup',backup)}catch(e){}
   TOUR={i:-1,backup,auto:false,busy:false,spot:null};closeS();fresh();
-  Object.assign(UI,{uid:'U1',tab:{},ptab:{},trTab:'progs',crmTab:'companies',cq:'',cown:'All',ctype:'All',dept:'All',qsk:'All',rdept:'All',draft:null});$('#who').value='U1';save();
+  Object.assign(UI,{cfl:'Pending',cf:null,uid:'U1',tab:{},ptab:{},trTab:'progs',crmTab:'companies',cq:'',cown:'All',ctype:'All',dept:'All',qsk:'All',rdept:'All',draft:null});$('#who').value='U1';save();
   location.hash='flow';route();tpanel()}
 function endTour(restore){if(!TOUR)return;if(restore){const j=JSON.parse(TOUR.backup);S=j.S;D=j.D;P=j.P;CO=j.CO;TR=j.TR;CM=j.CM;RL=j.RL;toast('Your data is restored.')}
   try{localStorage.removeItem('tp-tour-backup')}catch(e){}TOUR=null;save();closeS();tpanel();route()}
@@ -1045,12 +1117,13 @@ function phase(k){const C={roles:['Roles & permissions','Next in Phase 3',['A ma
   app:['Student App','Next in Phase 3',['Drive alerts and one-tap apply for eligible drives','Application and round status','Notifications log','View and download CV and offer letter','Skill and training record, with verification status'],'Whether the Student App is the confirmed channel.']}[k];
   V.innerHTML=`<div class="top"><div><h1>${C[0]}</h1><p class="sub">${C[1]}. Not built yet.</p></div></div><div class="ph card"><h2>What it adds</h2><ul>${C[2].map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="warn">Needed from the client: ${esc(C[3])}</p></div>`}
 
-try{const b=localStorage.getItem('tp-tour-backup');if(b){localStorage.setItem('tp-proto-v8',b);localStorage.removeItem('tp-tour-backup')}}catch(e){}
-try{const j=JSON.parse(localStorage.getItem('tp-proto-v8')||'null');if(j&&j.S&&j.D&&j.CO&&j.TR&&j.CM&&j.RL){S=j.S;D=j.D;CO=j.CO;TR=j.TR;CM=j.CM;RL=j.RL;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
+try{const b=localStorage.getItem('tp-tour-backup');if(b){localStorage.setItem('tp-proto-v9',b);localStorage.removeItem('tp-tour-backup')}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem('tp-proto-v9')||'null');if(j&&j.S&&j.D&&j.CO&&j.TR&&j.CM&&j.RL){S=j.S;D=j.D;CO=j.CO;TR=j.TR;CM=j.CM;RL=j.RL;P={...PDEF,...j.P}}else fresh()}catch(e){fresh()}
+syncSk();
 {const w=$('#who');w.innerHTML=STAFF.map(x=>`<option value="${x.id}">${esc(x.n)} (${x.r})</option>`).join('');w.value=UI.uid;w.onchange=()=>{UI.uid=w.value;UI.draft=null;UI.cown='All';UI.crmTab='companies';UI.trTab='progs';UI.ascr='home';toast(`Signed in as ${who().n} (${who().r}).`);rerender()}}
 $('#tstart').onclick=startTour;
 window.TPDBG={get TOUR(){return TOUR},get D(){return D},TOURS,save:()=>save()};
-$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v8')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
+$('#reset').onclick=()=>{try{localStorage.removeItem('tp-proto-v9')}catch(e){}fresh();UI.tab={};UI.draft=null;closeS();toast('Demo data reset.');route()};
 addEventListener('hashchange',route);route();
 }
 </script>
